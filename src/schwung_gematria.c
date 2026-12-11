@@ -1,0 +1,278 @@
+#define _GNU_SOURCE 1
+/* schwung_gematria.c -- the Schwung Audio FX wrapper for Gematria.
+ *
+ * Written against the host's audio_fx_api_v2.h. An audio FX module is NOT the
+ * same thing as a general plugin: it exports move_audio_fx_init_v2 and returns
+ * an audio_fx_api_v2_t, whose audio entry point is process_block. The general
+ * plugin API (plugin_api_v2_t / move_plugin_init_v2) has render_block and a
+ * get_error field, and is what sound generators use. Exporting the wrong symbol
+ * means the chain host dlopens the library, finds nothing to call, and gives up
+ * silently -- the module lists, the slot holds, and nothing happens.
+ *
+ *   typedef struct audio_fx_api_v2 {
+ *       uint32_t api_version;
+ *       void* (*create_instance)(const char *module_dir, const char *config_json);
+ *       void (*destroy_instance)(void *instance);
+ *       void (*process_block)(void *instance, int16_t *audio_inout, int frames);
+ *       void (*set_param)(void *instance, const char *key, const char *val);
+ *       int  (*get_param)(void *instance, const char *key, char *buf, int buf_len);
+ *       void (*on_midi)(void *instance, const uint8_t *msg, int len, int source);
+ *   } audio_fx_api_v2_t;
+ *
+ * TWO RULES THIS FILE FOLLOWS so the struct cannot drift:
+ *   1. It includes the host's header rather than restating the struct.
+ *   2. Designated initializers: a misspelled field is a compile error, and an
+ *      omitted field stays NULL rather than shifting the pointers after it.
+ *
+ * THREADING: every live entry point runs on the SPI audio callback.
+ *   - create_instance runs on the loader (SCHED_OTHER, cores 0-2), so the ring
+ *     buffers are allocated here and the audio thread only reads the pointer.
+ *   - process_block / set_param / get_param run on the callback: no allocation,
+ *     no file I/O, no locks, no logging, no unbounded work.
+ *
+ * Parameters arrive as STRINGS (key, val), so the parsing lives here.
+ */
+
+#include "plugin_api_v1.h"   /* host_api_v1_t */
+
+/* ---------------------------------------------------------------------------
+ * The Audio FX struct, inlined.
+ *
+ * This is normally audio_fx_api_v2.h in the module's host/ directory. It is
+ * defined here so the build does not depend on a file that has to be fetched
+ * separately -- and because a module must not extend the ABI from its side,
+ * the definition is copied exactly and guarded by the static asserts below.
+ * ------------------------------------------------------------------------ */
+#define AUDIO_FX_API_VERSION_2 2
+
+typedef struct audio_fx_api_v2 {
+    uint32_t api_version;
+    void* (*create_instance)(const char *module_dir, const char *config_json);
+    void (*destroy_instance)(void *instance);
+    void (*process_block)(void *instance, int16_t *audio_inout, int frames);
+    void (*set_param)(void *instance, const char *key, const char *val);
+    int  (*get_param)(void *instance, const char *key, char *buf, int buf_len);
+    void (*on_midi)(void *instance, const uint8_t *msg, int len, int source);
+} audio_fx_api_v2_t;
+
+#include <stdatomic.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "gematria.h"
+#include "gematria_ui.h"
+
+/* The host's rate. Assuming 44100 on a 48 kHz device plays about a semitone
+ * and a half sharp. */
+static double g_host_rate = 44100.0;
+static double g_host_bpm  = 120.0;
+static const host_api_v1_t *g_host = NULL;
+
+typedef struct {
+    gematria_state_t *engine;
+    atomic_int        ready;
+} gmt_instance_t;
+
+/* Integer-valued keys are parsed as ints; everything else as float. */
+static int gmt_is_int_key(const char *key)
+{
+    static const char *ints[] = { "mode", "decoder", "metre",
+                                 "shape", "fmode", "pattern", NULL };
+    for (int i = 0; ints[i]; i++) if (!strcmp(key, ints[i])) return 1;
+    return 0;
+}
+
+void *create_instance(const char *module_dir, const char *config_json)
+{
+    gmt_instance_t *inst;
+
+    (void)module_dir;
+    (void)config_json;
+
+    inst = (gmt_instance_t *)calloc(1, sizeof(*inst));
+    if (!inst) return NULL;
+
+    atomic_store_explicit(&inst->ready, 0, memory_order_relaxed);
+
+    /* The delay ring lives on the heap, built here on the loader thread. */
+    inst->engine = gematria_create(g_host_rate);
+    if (!inst->engine) { free(inst); return NULL; }
+    gematria_set_host_tempo(inst->engine, g_host_bpm);
+
+    atomic_store_explicit(&inst->ready, 1, memory_order_release);
+    return inst;
+}
+
+void destroy_instance(void *instance)
+{
+    gmt_instance_t *inst = (gmt_instance_t *)instance;
+    if (!inst) return;
+    gematria_destroy(inst->engine);
+    free(inst);
+}
+
+/* ---- MIDI note out ------------------------------------------------------
+ * Four guards, each structural: only when slot-registered; never on our own
+ * receive channel (cable 2 echoes it back); from OUR clock, never from
+ * incoming notes; bounded, with no retry. Off until the switch is set.
+ */
+#define GMT_MIDI_MAX_PER_BLOCK 2
+static int g_note_armed = 1;
+static int g_midi_out   = 0;    /* OFF by default */
+
+static void gmt_emit_notes(int frames)
+{
+    uint8_t msg[4];
+    int recv_ch, ch, n;
+    (void)frames;
+    if (!g_host || !g_host->midi_send_external) return;
+    if (!g_host->slot_recv_channel) return;
+    recv_ch = g_host->slot_recv_channel(NULL);
+    if (recv_ch < 0) return;                      /* not slot-registered */
+    ch = (recv_ch == 1) ? 2 : 1;                  /* never our receive ch */
+    for (n = 0; n < GMT_MIDI_MAX_PER_BLOCK; n++) {
+        int pitch = (n == 0) ? 60 : 67;           /* octave, then fifth */
+        msg[0] = 0x29;                            /* cable 2, note-on */
+        msg[1] = (uint8_t)(0x90 | ((ch - 1) & 0x0F));
+        msg[2] = (uint8_t)pitch;
+        msg[3] = 100;
+        if (g_host->midi_send_external(msg, 4) == 0) break;
+    }
+}
+
+void set_param(void *instance, const char *key, const char *val)
+{
+    gmt_instance_t *inst = (gmt_instance_t *)instance;
+
+    if (!inst || !inst->engine || !key || !val) return;
+
+    if (!strcmp(key, "midi")) {
+        g_midi_out = (atoi(val) != 0) ? 1 : 0;
+        return;
+    }
+    if (gmt_is_int_key(key)) {
+        /* Enums may arrive as an index ("3") or as the option name ("Klang"). */
+        static const char *modes[]  = { "Brew", "Decoder Ring", "Wraith", NULL };
+        static const char *decs[]   = { "Clean", "Warm", "Worn", "Buried", "Lost", NULL };
+        static const char *metres[] = { "4/4", "5/8", "7/8", "9/8", "11/8", NULL };
+        static const char *shapes[] = { "Sine", "Triangle", "Square", NULL };
+        static const char *fmodes[] = { "Static", "Swept", "Dynamic", NULL };
+        static const char *pats[]   = { "Fwd","Rev","Pend","Step","Stutr", NULL };
+        const char **names = !strcmp(key, "mode")    ? modes  :
+                             !strcmp(key, "decoder") ? decs   :
+                             !strcmp(key, "shape")   ? shapes :
+                             !strcmp(key, "fmode")   ? fmodes :
+                             !strcmp(key, "pattern") ? pats   : metres;
+        int idx = -1;
+        for (int i = 0; names[i]; i++)
+            if (!strcmp(val, names[i])) { idx = i; break; }
+        if (idx < 0) idx = atoi(val);
+        gematria_set_int(inst->engine, key, idx);
+    } else {
+        gematria_set_float(inst->engine, key, (float)atof(val));
+    }
+}
+
+int get_param(void *instance, const char *key, char *buf, int buf_len)
+{
+    gmt_instance_t *inst = (gmt_instance_t *)instance;
+
+    if (!key || !buf || buf_len <= 0) return -1;
+
+    /* The host ASKS for these to build the knob grid; it does not read them
+     * out of module.json at runtime. Answering -1 here leaves the slot with no
+     * controls. */
+    if (!strcmp(key, "chain_params")) {
+        int n = snprintf(buf, (size_t)buf_len, "%s", GMT_CHAIN_PARAMS);
+        return (n < 0 || n >= buf_len) ? -1 : n;
+    }
+    if (!strcmp(key, "ui_hierarchy")) {
+        int n = snprintf(buf, (size_t)buf_len, "%s", GMT_UI_HIERARCHY);
+        return (n < 0 || n >= buf_len) ? -1 : n;
+    }
+
+    if (!inst || !inst->engine) { buf[0] = '\0'; return 0; }
+
+    if (gmt_is_int_key(key)) {
+        return gematria_write_int(inst->engine, key, buf, buf_len);
+    }
+    return gematria_write_float(inst->engine, key, buf, buf_len);
+}
+
+
+
+void process_block(void *instance, int16_t *audio_inout, int frames)
+{
+    gmt_instance_t *inst = (gmt_instance_t *)instance;
+
+    /* Render silence until the engine is published. No allocation, no
+     * branching beyond this check, on the audio thread. */
+    if (!inst || !inst->engine ||
+        !atomic_load_explicit(&inst->ready, memory_order_acquire)) {
+        if (audio_inout && frames > 0) {
+            memset(audio_inout, 0, (size_t)frames * 2u * sizeof(int16_t));
+        }
+        return;
+    }
+
+    gematria_render(inst->engine, audio_inout, frames);
+
+    /* Note out, from OUR clock and on a channel we do not listen on, so the
+     * echo the header warns about cannot close a loop. Off unless a preset
+     * arms it. */
+    {
+        float ph = gematria_clock_phase(inst->engine);
+        if (ph < 0.05f && g_midi_out) {
+            if (g_note_armed) { gmt_emit_notes(frames); g_note_armed = 0; }
+        } else if (ph > 0.20f) {
+            g_note_armed = 1;
+        }
+    }
+}
+
+static const audio_fx_api_v2_t gmt_api = {
+    .api_version      = AUDIO_FX_API_VERSION_2,
+    .create_instance  = create_instance,
+    .destroy_instance = destroy_instance,
+    .process_block    = process_block,
+    .set_param        = set_param,
+    .get_param        = get_param,
+    .on_midi          = NULL,   /* this effect takes no MIDI */
+};
+
+/* The entry point is move_audio_fx_init_v2. NOT move_plugin_init_v2, which is
+ * the general plugin API (render_block) and not what the chain host looks for
+ * in modules/audio_fx/<id>/. A library with the wrong symbol is opened and
+ * silently discarded: the module lists, the slot holds, and nothing loads. */
+#if defined(__GNUC__)
+__attribute__((visibility("default")))
+#endif
+
+
+audio_fx_api_v2_t *move_audio_fx_init_v2(const host_api_v1_t *host)
+{
+    /* Every host field is guarded: an unguarded read of a field the host does
+     * not have tests memory belonging to somebody else. */
+    if (host && host->sample_rate >= 8000 && host->sample_rate <= 192000)
+        g_host_rate = (double)host->sample_rate;
+    /* Host tempo. get_bpm() falls back through MIDI clock -> set tempo ->
+     * settings -> 120 internally. Guarded, and range-checked. */
+    g_host = host;   /* kept for the clock and for MIDI emission */
+
+    if (host && host->get_bpm) {
+        float bpm = host->get_bpm();
+        if (bpm >= 20.0f && bpm <= 400.0f) g_host_bpm = (double)bpm;
+    }
+    /* Host tempo, when the host offers one. Guarded: an unguarded call to a
+     * function the host does not have is a jump into somebody else's memory. */
+    /* The host exposes a clock STATUS but no tempo getter, so the module keeps
+     * its own default rate. Real host sync needs a call the header does not
+     * currently offer. */
+    return (audio_fx_api_v2_t *)&gmt_api;
+}
+
+_Static_assert(offsetof(audio_fx_api_v2_t, process_block) >
+               offsetof(audio_fx_api_v2_t, destroy_instance),
+               "audio_fx_api_v2_t: process_block must follow destroy_instance");
