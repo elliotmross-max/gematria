@@ -22,6 +22,6 @@ docker run --rm -v "$PWD":/w -w /w "$IMAGE" bash -lc '
 rm -rf dist/gematria dist/gematria-module.tar.gz
 mkdir -p dist/gematria
 cp build/pack/* dist/gematria/
-cp src/ui.js dist/gematria/
+# ui.js withheld until ui_chain.js exists (Phase 8)
 (cd dist && tar --no-mac-metadata -czf gematria-module.tar.gz gematria/)
 echo "packaged"; ls -la dist/gematria
