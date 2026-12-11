@@ -1,6 +1,6 @@
 {
-  "Loop":     ["depth","rate","pattern","tape","metre_num","metre_den","mix","output"],
-  "Space":    ["decoder","grit","tone","mix","output","shape","fmode","reso"],
-  "Filter":   ["shape","fmode","reso","tone","grit","envmode","topology","basscut"],
-  "Dynamics": ["circuit","dynamics","makeup","sens","slot1_src","slot1_dst","slot1_amt","slot2_src"]
+  "Chop":     ["echo_div","pattern","tape","metre_num","metre_den","swing","mix","output"],
+  "Space":    ["echo_fb","echo_tone","echo_level","reverb","reverb_decay","predelay","width","decoder"],
+  "Filter":   ["filt_type","cutoff","reso","order","shape","sweep_depth","link","dyn_sens"],
+  "Dynamics": ["circuit","dynamics","makeup","s1_src","s1_dst","s1_amt","s2_dst","s2_amt"]
 }
