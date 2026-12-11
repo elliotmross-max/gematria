@@ -1,0 +1,6 @@
+{
+  "Loop":     ["depth","rate","pattern","tape","metre_num","metre_den","mix","output"],
+  "Space":    ["decoder","grit","tone","mix","output","shape","fmode","reso"],
+  "Filter":   ["shape","fmode","reso","tone","grit","envmode","topology","basscut"],
+  "Dynamics": ["circuit","dynamics","makeup","sens","slot1_src","slot1_dst","slot1_amt","slot2_src"]
+}
