@@ -161,7 +161,7 @@
       },
       {
         "key": "decoder",
-        "name": "Decoder",
+        "name": "Age",
         "type": "enum",
         "default": "Clean",
         "options": [

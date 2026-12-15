@@ -21,31 +21,31 @@
     ":0.3},{\"key\":\"reverb_decay\",\"name\":\"Rev Decay\",\"type\":\"float\",\"min\":0," \
     "\"max\":1,\"default\":0.5},{\"key\":\"predelay\",\"name\":\"Predelay\",\"type\":\"flo" \
     "at\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"width\",\"name\":\"Width\",\"type" \
-    "\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"decoder\",\"name\":\"Deco" \
-    "der\",\"type\":\"enum\",\"default\":\"Clean\",\"options\":[\"Clean\",\"Warm\",\"Worn\"," \
-    "\"Buried\",\"Lost\"]},{\"key\":\"filt_type\",\"name\":\"Filt Type\",\"type\":\"enum\"," \
-    "\"default\":\"SmoothLP\",\"options\":[\"SmoothLP\",\"SmoothBP\",\"SmoothHP\",\"Grit" \
-    "LP\",\"GritBP\",\"GritHP\",\"GritNotch\",\"Hybrid\"]},{\"key\":\"cutoff\",\"name\":\"C" \
-    "utoff\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.7},{\"key\":\"reso\",\"na" \
-    "me\":\"Reso\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.3},{\"key\":\"order" \
-    "\",\"name\":\"Order\",\"type\":\"enum\",\"default\":\"Post\",\"options\":[\"Pre\",\"Post" \
-    "\"]},{\"key\":\"shape\",\"name\":\"Shape\",\"type\":\"enum\",\"default\":\"Sine\",\"opti" \
-    "ons\":[\"Sine\",\"Tri\",\"Square\"]},{\"key\":\"sweep_depth\",\"name\":\"Sweep\",\"typ" \
-    "e\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"link\",\"name\":\"Link\"," \
-    "\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"dyn_sens\",\"name\"" \
-    ":\"Dyn Sens\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"circ" \
-    "uit\",\"name\":\"Circuit\",\"type\":\"enum\",\"default\":\"Off\",\"options\":[\"Off\",\"" \
-    "Clean\",\"Tube\",\"FET\",\"VCA\",\"Optical\",\"Diode\"]},{\"key\":\"dynamics\",\"name\"" \
-    ":\"Dynamics\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"make" \
-    "up\",\"name\":\"Makeup\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"ke" \
-    "y\":\"s1_src\",\"name\":\"S1 Src\",\"type\":\"enum\",\"default\":\"None\",\"options\":[" \
-    "\"None\",\"ClkA\",\"ClkB\",\"S/H\",\"Env\"]},{\"key\":\"s1_dst\",\"name\":\"S1 Dst\",\"ty" \
-    "pe\":\"enum\",\"default\":\"None\",\"options\":[\"None\",\"Cutoff\",\"Reso\",\"EchoFb\"" \
-    ",\"Tone\",\"Reverb\",\"Mix\",\"Swing\"]},{\"key\":\"s1_amt\",\"name\":\"S1 Amt\",\"type" \
-    "\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"s2_dst\",\"name\":\"S2 Ds" \
-    "t\",\"type\":\"enum\",\"default\":\"None\",\"options\":[\"None\",\"Cutoff\",\"Reso\",\"E" \
-    "choFb\",\"Tone\",\"Reverb\",\"Mix\",\"Swing\"]},{\"key\":\"s2_amt\",\"name\":\"S2 Amt\"" \
-    ",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0}]"
+    "\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"decoder\",\"name\":\"Age\"" \
+    ",\"type\":\"enum\",\"default\":\"Clean\",\"options\":[\"Clean\",\"Warm\",\"Worn\",\"Bur" \
+    "ied\",\"Lost\"]},{\"key\":\"filt_type\",\"name\":\"Filt Type\",\"type\":\"enum\",\"def" \
+    "ault\":\"SmoothLP\",\"options\":[\"SmoothLP\",\"SmoothBP\",\"SmoothHP\",\"GritLP\"," \
+    "\"GritBP\",\"GritHP\",\"GritNotch\",\"Hybrid\"]},{\"key\":\"cutoff\",\"name\":\"Cutof" \
+    "f\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.7},{\"key\":\"reso\",\"name\":" \
+    "\"Reso\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.3},{\"key\":\"order\",\"n" \
+    "ame\":\"Order\",\"type\":\"enum\",\"default\":\"Post\",\"options\":[\"Pre\",\"Post\"]}," \
+    "{\"key\":\"shape\",\"name\":\"Shape\",\"type\":\"enum\",\"default\":\"Sine\",\"options\"" \
+    ":[\"Sine\",\"Tri\",\"Square\"]},{\"key\":\"sweep_depth\",\"name\":\"Sweep\",\"type\":\"" \
+    "float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"link\",\"name\":\"Link\",\"typ" \
+    "e\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"dyn_sens\",\"name\":\"Dy" \
+    "n Sens\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"circuit\"" \
+    ",\"name\":\"Circuit\",\"type\":\"enum\",\"default\":\"Off\",\"options\":[\"Off\",\"Clea" \
+    "n\",\"Tube\",\"FET\",\"VCA\",\"Optical\",\"Diode\"]},{\"key\":\"dynamics\",\"name\":\"Dy" \
+    "namics\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"makeup\"," \
+    "\"name\":\"Makeup\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"" \
+    "s1_src\",\"name\":\"S1 Src\",\"type\":\"enum\",\"default\":\"None\",\"options\":[\"Non" \
+    "e\",\"ClkA\",\"ClkB\",\"S/H\",\"Env\"]},{\"key\":\"s1_dst\",\"name\":\"S1 Dst\",\"type\":" \
+    "\"enum\",\"default\":\"None\",\"options\":[\"None\",\"Cutoff\",\"Reso\",\"EchoFb\",\"To" \
+    "ne\",\"Reverb\",\"Mix\",\"Swing\"]},{\"key\":\"s1_amt\",\"name\":\"S1 Amt\",\"type\":\"f" \
+    "loat\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"s2_dst\",\"name\":\"S2 Dst\",\"" \
+    "type\":\"enum\",\"default\":\"None\",\"options\":[\"None\",\"Cutoff\",\"Reso\",\"EchoF" \
+    "b\",\"Tone\",\"Reverb\",\"Mix\",\"Swing\"]},{\"key\":\"s2_amt\",\"name\":\"S2 Amt\",\"ty" \
+    "pe\":\"float\",\"min\":0,\"max\":1,\"default\":0.0}]"
 
 #define GMT_UI_HIERARCHY \
     "{\"modes\":null,\"levels\":{\"Chop\":{\"label\":\"Chop\",\"knobs\":[\"echo_div\",\"pa" \
@@ -71,33 +71,33 @@
     ",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"predelay\",\"label\":\"Predelay\",\"" \
     "type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"width\",\"label\":\"W" \
     "idth\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"decoder\",\"" \
-    "label\":\"Decoder\",\"type\":\"enum\",\"options\":[\"Clean\",\"Warm\",\"Worn\",\"Burie" \
-    "d\",\"Lost\"],\"default\":\"Clean\"}]},\"Filter\":{\"label\":\"Filter\",\"knobs\":[\"f" \
-    "ilt_type\",\"cutoff\",\"reso\",\"order\",\"shape\",\"sweep_depth\",\"link\",\"dyn_se" \
-    "ns\"],\"params\":[{\"key\":\"filt_type\",\"label\":\"Filt Type\",\"type\":\"enum\",\"o" \
-    "ptions\":[\"SmoothLP\",\"SmoothBP\",\"SmoothHP\",\"GritLP\",\"GritBP\",\"GritHP\",\"" \
-    "GritNotch\",\"Hybrid\"],\"default\":\"SmoothLP\"},{\"key\":\"cutoff\",\"label\":\"Cu" \
-    "toff\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.7},{\"key\":\"reso\",\"lab" \
-    "el\":\"Reso\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.3},{\"key\":\"order" \
-    "\",\"label\":\"Order\",\"type\":\"enum\",\"options\":[\"Pre\",\"Post\"],\"default\":\"Po" \
-    "st\"},{\"key\":\"shape\",\"label\":\"Shape\",\"type\":\"enum\",\"options\":[\"Sine\",\"T" \
-    "ri\",\"Square\"],\"default\":\"Sine\"},{\"key\":\"sweep_depth\",\"label\":\"Sweep\",\"" \
-    "type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"link\",\"label\":\"Li" \
-    "nk\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"dyn_sens\",\"l" \
-    "abel\":\"Dyn Sens\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0}]},\"Dyna" \
-    "mics\":{\"label\":\"Dynamics\",\"knobs\":[\"circuit\",\"dynamics\",\"makeup\",\"s1_s" \
-    "rc\",\"s1_dst\",\"s1_amt\",\"s2_dst\",\"s2_amt\"],\"params\":[{\"key\":\"circuit\",\"l" \
-    "abel\":\"Circuit\",\"type\":\"enum\",\"options\":[\"Off\",\"Clean\",\"Tube\",\"FET\",\"V" \
-    "CA\",\"Optical\",\"Diode\"],\"default\":\"Off\"},{\"key\":\"dynamics\",\"label\":\"Dyn" \
-    "amics\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"makeup\",\"" \
-    "label\":\"Makeup\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"" \
-    "s1_src\",\"label\":\"S1 Src\",\"type\":\"enum\",\"options\":[\"None\",\"ClkA\",\"ClkB\"" \
-    ",\"S/H\",\"Env\"],\"default\":\"None\"},{\"key\":\"s1_dst\",\"label\":\"S1 Dst\",\"type" \
-    "\":\"enum\",\"options\":[\"None\",\"Cutoff\",\"Reso\",\"EchoFb\",\"Tone\",\"Reverb\",\"M" \
-    "ix\",\"Swing\"],\"default\":\"None\"},{\"key\":\"s1_amt\",\"label\":\"S1 Amt\",\"type\"" \
-    ":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"s2_dst\",\"label\":\"S2 Ds" \
-    "t\",\"type\":\"enum\",\"options\":[\"None\",\"Cutoff\",\"Reso\",\"EchoFb\",\"Tone\",\"Re" \
-    "verb\",\"Mix\",\"Swing\"],\"default\":\"None\"},{\"key\":\"s2_amt\",\"label\":\"S2 Amt" \
-    "\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0}]}}}"
+    "label\":\"Age\",\"type\":\"enum\",\"options\":[\"Clean\",\"Warm\",\"Worn\",\"Buried\",\"" \
+    "Lost\"],\"default\":\"Clean\"}]},\"Filter\":{\"label\":\"Filter\",\"knobs\":[\"filt_" \
+    "type\",\"cutoff\",\"reso\",\"order\",\"shape\",\"sweep_depth\",\"link\",\"dyn_sens\"]" \
+    ",\"params\":[{\"key\":\"filt_type\",\"label\":\"Filt Type\",\"type\":\"enum\",\"optio" \
+    "ns\":[\"SmoothLP\",\"SmoothBP\",\"SmoothHP\",\"GritLP\",\"GritBP\",\"GritHP\",\"Grit" \
+    "Notch\",\"Hybrid\"],\"default\":\"SmoothLP\"},{\"key\":\"cutoff\",\"label\":\"Cutoff" \
+    "\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.7},{\"key\":\"reso\",\"label\":" \
+    "\"Reso\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.3},{\"key\":\"order\",\"l" \
+    "abel\":\"Order\",\"type\":\"enum\",\"options\":[\"Pre\",\"Post\"],\"default\":\"Post\"}" \
+    ",{\"key\":\"shape\",\"label\":\"Shape\",\"type\":\"enum\",\"options\":[\"Sine\",\"Tri\"," \
+    "\"Square\"],\"default\":\"Sine\"},{\"key\":\"sweep_depth\",\"label\":\"Sweep\",\"type" \
+    "\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"link\",\"label\":\"Link\"," \
+    "\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"dyn_sens\",\"label" \
+    "\":\"Dyn Sens\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0}]},\"Dynamics" \
+    "\":{\"label\":\"Dynamics\",\"knobs\":[\"circuit\",\"dynamics\",\"makeup\",\"s1_src\"," \
+    "\"s1_dst\",\"s1_amt\",\"s2_dst\",\"s2_amt\"],\"params\":[{\"key\":\"circuit\",\"label" \
+    "\":\"Circuit\",\"type\":\"enum\",\"options\":[\"Off\",\"Clean\",\"Tube\",\"FET\",\"VCA\"," \
+    "\"Optical\",\"Diode\"],\"default\":\"Off\"},{\"key\":\"dynamics\",\"label\":\"Dynamic" \
+    "s\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"makeup\",\"labe" \
+    "l\":\"Makeup\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"s1_s" \
+    "rc\",\"label\":\"S1 Src\",\"type\":\"enum\",\"options\":[\"None\",\"ClkA\",\"ClkB\",\"S/" \
+    "H\",\"Env\"],\"default\":\"None\"},{\"key\":\"s1_dst\",\"label\":\"S1 Dst\",\"type\":\"e" \
+    "num\",\"options\":[\"None\",\"Cutoff\",\"Reso\",\"EchoFb\",\"Tone\",\"Reverb\",\"Mix\"," \
+    "\"Swing\"],\"default\":\"None\"},{\"key\":\"s1_amt\",\"label\":\"S1 Amt\",\"type\":\"fl" \
+    "oat\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"s2_dst\",\"label\":\"S2 Dst\",\"" \
+    "type\":\"enum\",\"options\":[\"None\",\"Cutoff\",\"Reso\",\"EchoFb\",\"Tone\",\"Reverb" \
+    "\",\"Mix\",\"Swing\"],\"default\":\"None\"},{\"key\":\"s2_amt\",\"label\":\"S2 Amt\",\"t" \
+    "ype\":\"float\",\"min\":0,\"max\":1,\"default\":0.0}]}}}"
 
 #endif

@@ -242,5 +242,27 @@ int main(int argc, char **argv)
         printf("  %-58s %6d %s\n", pc[c].lab, mx, mx ? "" : "<-- DEAD");
         free(a); free(b); api->destroy_instance(ia); api->destroy_instance(ib);
     }
+
+    puts("\n== 7. DECODER positions and CLICKS (sine 440; step = largest sample-to-sample jump, clean sine is ~513 LSB)");
+    static const char *dec[] = { "Clean","Warm","Worn","Buried","Lost" };
+    for (int cfg = 0; cfg < 2; cfg++) {
+        for (int d = 0; d < 5; d++) {
+            for (int sil = 0; sil < 2; sil++) {
+                void *i = api->create_instance(".", "{}");
+                if (cfg) for (int k = 0; ALLZERO_FLOATS[k]; k++) api->set_param(i, ALLZERO_FLOATS[k], "0");
+                api->set_param(i, "decoder", dec[d]);
+                int16_t *o = render(i, sil ? 0 : 1, T);
+                int pk = 0, mxstep = 0, nbig = 0;
+                for (int j = T - NA; j < T; j++) {
+                    int v = abs(o[j * 2]); if (v > pk) pk = v;
+                    if (j > T - NA) { int st = abs(o[j * 2] - o[(j - 1) * 2]); if (st > mxstep) mxstep = st; if (st > 1500) nbig++; }
+                }
+                char lab[80]; snprintf(lab, sizeof lab, "%s decoder %-6s %s", cfg ? "zeros," : "defaults,", dec[d], sil ? "silent" : "sine");
+                if (sil) printf("%-38s peak %5d LSB\n", lab, pk);
+                else { analyse(lab, o, T, 440); printf("%-38s   max step %5d LSB, steps>1500: %d\n", "", mxstep, nbig); }
+                free(o); api->destroy_instance(i);
+            }
+        }
+    }
     return 0;
 }
