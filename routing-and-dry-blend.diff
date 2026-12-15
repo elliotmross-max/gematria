@@ -1,0 +1,181 @@
+--- a/src/gematria.c	2026-12-14 23:57:55.536255460 +0000
++++ b/src/gematria.c	2026-12-14 23:57:55.538502741 +0000
+@@ -370,10 +370,27 @@
+ {
+     if (!s || !key) return;
+ 
++    /* Manifest destination order (None Cutoff Reso EchoFb Tone Reverb Mix Swing)
++     * is not the engine's GM_DST_* order, so it is remapped here. */
++    static const int dst_map[8] = { GM_DST_NONE, GM_DST_CUTOFF, GM_DST_RESO,
++        GM_DST_ECHO_FB, GM_DST_ECHO_TONE, GM_DST_REVERB, GM_DST_MIX, GM_DST_SWING };
++
+     if (!strcmp(key, "decoder")) {
+-        if (v < 0) v = 0;
+-        if (v > 4) v = 4;
+-        s->decoder = v;
++        s->p_decoder = (int)gm_clampf((float)v, 0.0f, 4.0f);
++    } else if (!strcmp(key, "echo_div")) {
++        s->p_echo_div = (int)gm_clampf((float)v, 0.0f, 5.0f);
++    } else if (!strcmp(key, "tape")) {
++        s->p_tape = (int)gm_clampf((float)v, 0.0f, 4.0f);
++    } else if (!strcmp(key, "circuit")) {
++        s->p_circuit = (int)gm_clampf((float)v, 0.0f, 6.0f);
++    } else if (!strcmp(key, "filt_type")) {
++        s->p_filt_type = (int)gm_clampf((float)v, 0.0f, 7.0f);
++    } else if (!strcmp(key, "order")) {
++        s->p_order = (int)gm_clampf((float)v, 0.0f, 1.0f);
++    } else if (!strcmp(key, "metre_num")) {
++        s->metre_num = (int)gm_clampf((float)v, 1.0f, 64.0f);
++    } else if (!strcmp(key, "metre_den")) {
++        s->metre_den = (int)gm_clampf((float)v, 1.0f, 64.0f);
+     } else if (!strcmp(key, "shape")) {
+         if (v < 0) v = 0;
+         if (v > 2) v = 2;
+@@ -391,12 +408,12 @@
+         s->p_s1_src = v;
+     } else if (!strcmp(key, "s1_dst")) {
+         if (v < 0) v = 0;
+-        if (v > GM_DST_COUNT - 1) v = GM_DST_COUNT - 1;
+-        s->p_s1_dst = v;
++        if (v > 7) v = 7;
++        s->p_s1_dst = dst_map[v];
+     } else if (!strcmp(key, "s2_dst")) {
+         if (v < 0) v = 0;
+-        if (v > GM_DST_COUNT - 1) v = GM_DST_COUNT - 1;
+-        s->p_s2_dst = v;
++        if (v > 7) v = 7;
++        s->p_s2_dst = dst_map[v];
+     } else {
+         return;
+     }
+@@ -586,7 +603,7 @@
+     int n;
+ 
+     /* OFF by default: no gain reduction at all until Dynamics is raised. */
+-    if (s->p_dynamics <= 0.0001f) return;
++    if (s->p_dynamics <= 0.0001f || s->p_circuit == 0) return;
+ 
+     float dyn = s->p_dynamics;
+     float thr = 0.50f - dyn * 0.44f;          /* threshold falls as it rises */
+@@ -603,11 +620,11 @@
+      * non-linearly; Diode has a hard edge. */
+     float atk = 0.010f, rel = 0.120f, knee = 0.0f, colour = 0.0f;
+     switch (s->p_circuit) {
+-        case 1: atk = 0.030f; rel = 0.400f; knee = 0.45f; colour = 0.35f; break; /* Tube */
+-        case 2: atk = 0.0004f; rel = 0.060f; knee = 0.05f; colour = 0.55f; break; /* FET  */
+-        case 3: atk = 0.003f; rel = 0.120f; knee = 0.0f;  colour = 0.10f; break; /* VCA  */
+-        case 4: atk = 0.012f; rel = 0.250f; knee = 0.30f; colour = 0.08f; break; /* Opto */
+-        case 5: atk = 0.002f; rel = 0.080f; knee = 0.0f;  colour = 0.45f; break; /* Diode*/
++        case 2: atk = 0.030f; rel = 0.400f; knee = 0.45f; colour = 0.35f; break; /* Tube */
++        case 3: atk = 0.0004f; rel = 0.060f; knee = 0.05f; colour = 0.55f; break; /* FET  */
++        case 4: atk = 0.003f; rel = 0.120f; knee = 0.0f;  colour = 0.10f; break; /* VCA  */
++        case 5: atk = 0.012f; rel = 0.250f; knee = 0.30f; colour = 0.08f; break; /* Opto */
++        case 6: atk = 0.002f; rel = 0.080f; knee = 0.0f;  colour = 0.45f; break; /* Diode*/
+         default: atk = 0.010f; rel = 0.120f; knee = 0.0f; colour = 0.0f;  break; /* Clean*/
+     }
+     float a_c = 1.0f - expf(-1.0f / (atk * s->sr));
+@@ -774,6 +791,7 @@
+ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
+ {
+     float fl[GM_MAX_FRAMES], fr[GM_MAX_FRAMES];
++    float dryl[GM_MAX_FRAMES], dryr[GM_MAX_FRAMES];
+     int n, i;
+ 
+     if (!s || !buf || frames <= 0) return;
+@@ -781,6 +799,8 @@
+     if (s->p_mix <= 0.0001f) return;                       /* fully dry */
+ 
+     for (n = 0; n < frames; n++) {
++        dryl[n] = gm_clampf((float)buf[n * 2 + 0] * (1.0f / 32768.0f), -2.0f, 2.0f);
++        dryr[n] = gm_clampf((float)buf[n * 2 + 1] * (1.0f / 32768.0f), -2.0f, 2.0f);
+         fl[n] = gm_clampf((float)buf[n * 2 + 0] * (1.0f / 32768.0f), -2.0f, 2.0f)
+                 * GM_IN_HEADROOM;
+         fr[n] = gm_clampf((float)buf[n * 2 + 1] * (1.0f / 32768.0f), -2.0f, 2.0f)
+@@ -837,6 +857,7 @@
+         s->add_reso       = gm_mod_sum(s, GM_DST_RESO);
+         s->add_mix        = gm_mod_sum(s, GM_DST_MIX);
+         s->add_swing      = gm_mod_sum(s, GM_DST_SWING);
++        gm_recompute(s);   /* eff_* = raw + matrix; was only run on param change */
+     }
+ 
+     gm_echo(s, fl, fr, frames);
+@@ -932,8 +953,8 @@
+             s->gl_ic1_r = gm_sanitize(2.0f * v1gr - s->gl_ic1_r);
+             s->gl_ic2_r = gm_sanitize(2.0f * v2gr - s->gl_ic2_r);
+ 
+-            fl[n] = gm_soft(s->dry * inL + s->wet * v2gl * GM_MAKEUP);
+-            fr[n] = gm_soft(s->dry * inR + s->wet * v2gr * GM_MAKEUP);
++            fl[n] = gm_soft(s->dry * dryl[n] + s->wet * (inL + v2gl * GM_MAKEUP));
++            fr[n] = gm_soft(s->dry * dryr[n] + s->wet * (inR + v2gr * GM_MAKEUP));
+         }
+ 
+         s->clk_phase = clk; s->step = step; s->bar_step = bar;
+--- a/src/schwung_gematria.c	2026-12-14 23:57:55.537343669 +0000
++++ b/src/schwung_gematria.c	2026-12-14 23:57:55.538556523 +0000
+@@ -75,13 +75,34 @@
+     atomic_int        ready;
+ } gmt_instance_t;
+ 
+-/* Integer-valued keys are parsed as ints; everything else as float. */
++/* Every enum key in module.json, with its options in manifest order. The host
++ * sends an option NAME ("1/8", "Tube", "+7"); an index ("3") is accepted too.
++ * metre_num / metre_den are plain ints. Everything else is a float. */
++typedef struct { const char *key; const char *opts[8]; } gmt_enum_t;
++static const gmt_enum_t gmt_enums[] = {
++    { "echo_div",  { "1/16","1/8","3/16","1/4","3/8","1/2" } },
++    { "pattern",   { "Fwd","Rev","Pend","Step","Stutr" } },
++    { "tape",      { "-12","-7","0","+7","+12" } },
++    { "decoder",   { "Clean","Warm","Worn","Buried","Lost" } },
++    { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP","GritHP","GritNotch","Hybrid" } },
++    { "order",     { "Pre","Post" } },
++    { "shape",     { "Sine","Tri","Square" } },
++    { "circuit",   { "Off","Clean","Tube","FET","VCA","Optical","Diode" } },
++    { "s1_src",    { "None","ClkA","ClkB","S/H","Env" } },
++    { "s1_dst",    { "None","Cutoff","Reso","EchoFb","Tone","Reverb","Mix","Swing" } },
++    { "s2_dst",    { "None","Cutoff","Reso","EchoFb","Tone","Reverb","Mix","Swing" } },
++};
++
++static const gmt_enum_t *gmt_find_enum(const char *key)
++{
++    for (size_t i = 0; i < sizeof gmt_enums / sizeof *gmt_enums; i++)
++        if (!strcmp(key, gmt_enums[i].key)) return &gmt_enums[i];
++    return NULL;
++}
++
+ static int gmt_is_int_key(const char *key)
+ {
+-    static const char *ints[] = { "mode", "decoder", "metre",
+-                                 "shape", "fmode", "pattern", NULL };
+-    for (int i = 0; ints[i]; i++) if (!strcmp(key, ints[i])) return 1;
+-    return 0;
++    return gmt_find_enum(key) || !strcmp(key, "metre_num") || !strcmp(key, "metre_den");
+ }
+ 
+ void *create_instance(const char *module_dir, const char *config_json)
+@@ -153,21 +174,12 @@
+         return;
+     }
+     if (gmt_is_int_key(key)) {
+-        /* Enums may arrive as an index ("3") or as the option name ("Klang"). */
+-        static const char *modes[]  = { "Brew", "Decoder Ring", "Wraith", NULL };
+-        static const char *decs[]   = { "Clean", "Warm", "Worn", "Buried", "Lost", NULL };
+-        static const char *metres[] = { "4/4", "5/8", "7/8", "9/8", "11/8", NULL };
+-        static const char *shapes[] = { "Sine", "Triangle", "Square", NULL };
+-        static const char *fmodes[] = { "Static", "Swept", "Dynamic", NULL };
+-        static const char *pats[]   = { "Fwd","Rev","Pend","Step","Stutr", NULL };
+-        const char **names = !strcmp(key, "mode")    ? modes  :
+-                             !strcmp(key, "decoder") ? decs   :
+-                             !strcmp(key, "shape")   ? shapes :
+-                             !strcmp(key, "fmode")   ? fmodes :
+-                             !strcmp(key, "pattern") ? pats   : metres;
++        const gmt_enum_t *e = gmt_find_enum(key);
+         int idx = -1;
+-        for (int i = 0; names[i]; i++)
+-            if (!strcmp(val, names[i])) { idx = i; break; }
++        if (e) {   /* name first: Tape's "0" is a name, not index 0 */
++            for (int i = 0; i < 8 && e->opts[i]; i++)
++                if (!strcmp(val, e->opts[i])) { idx = i; break; }
++        }
+         if (idx < 0) idx = atoi(val);
+         gematria_set_int(inst->engine, key, idx);
+     } else {

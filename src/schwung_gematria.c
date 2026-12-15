@@ -75,13 +75,34 @@ typedef struct {
     atomic_int        ready;
 } gmt_instance_t;
 
-/* Integer-valued keys are parsed as ints; everything else as float. */
+/* Every enum key in module.json, with its options in manifest order. The host
+ * sends an option NAME ("1/8", "Tube", "+7"); an index ("3") is accepted too.
+ * metre_num / metre_den are plain ints. Everything else is a float. */
+typedef struct { const char *key; const char *opts[8]; } gmt_enum_t;
+static const gmt_enum_t gmt_enums[] = {
+    { "echo_div",  { "1/16","1/8","3/16","1/4","3/8","1/2" } },
+    { "pattern",   { "Fwd","Rev","Pend","Step","Stutr" } },
+    { "tape",      { "-12","-7","0","+7","+12" } },
+    { "decoder",   { "Clean","Warm","Worn","Buried","Lost" } },
+    { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP","GritHP","GritNotch","Hybrid" } },
+    { "order",     { "Pre","Post" } },
+    { "shape",     { "Sine","Tri","Square" } },
+    { "circuit",   { "Off","Clean","Tube","FET","VCA","Optical","Diode" } },
+    { "s1_src",    { "None","ClkA","ClkB","S/H","Env" } },
+    { "s1_dst",    { "None","Cutoff","Reso","EchoFb","Tone","Reverb","Mix","Swing" } },
+    { "s2_dst",    { "None","Cutoff","Reso","EchoFb","Tone","Reverb","Mix","Swing" } },
+};
+
+static const gmt_enum_t *gmt_find_enum(const char *key)
+{
+    for (size_t i = 0; i < sizeof gmt_enums / sizeof *gmt_enums; i++)
+        if (!strcmp(key, gmt_enums[i].key)) return &gmt_enums[i];
+    return NULL;
+}
+
 static int gmt_is_int_key(const char *key)
 {
-    static const char *ints[] = { "mode", "decoder", "metre",
-                                 "shape", "fmode", "pattern", NULL };
-    for (int i = 0; ints[i]; i++) if (!strcmp(key, ints[i])) return 1;
-    return 0;
+    return gmt_find_enum(key) || !strcmp(key, "metre_num") || !strcmp(key, "metre_den");
 }
 
 void *create_instance(const char *module_dir, const char *config_json)
@@ -153,21 +174,12 @@ void set_param(void *instance, const char *key, const char *val)
         return;
     }
     if (gmt_is_int_key(key)) {
-        /* Enums may arrive as an index ("3") or as the option name ("Klang"). */
-        static const char *modes[]  = { "Brew", "Decoder Ring", "Wraith", NULL };
-        static const char *decs[]   = { "Clean", "Warm", "Worn", "Buried", "Lost", NULL };
-        static const char *metres[] = { "4/4", "5/8", "7/8", "9/8", "11/8", NULL };
-        static const char *shapes[] = { "Sine", "Triangle", "Square", NULL };
-        static const char *fmodes[] = { "Static", "Swept", "Dynamic", NULL };
-        static const char *pats[]   = { "Fwd","Rev","Pend","Step","Stutr", NULL };
-        const char **names = !strcmp(key, "mode")    ? modes  :
-                             !strcmp(key, "decoder") ? decs   :
-                             !strcmp(key, "shape")   ? shapes :
-                             !strcmp(key, "fmode")   ? fmodes :
-                             !strcmp(key, "pattern") ? pats   : metres;
+        const gmt_enum_t *e = gmt_find_enum(key);
         int idx = -1;
-        for (int i = 0; names[i]; i++)
-            if (!strcmp(val, names[i])) { idx = i; break; }
+        if (e) {   /* name first: Tape's "0" is a name, not index 0 */
+            for (int i = 0; i < 8 && e->opts[i]; i++)
+                if (!strcmp(val, e->opts[i])) { idx = i; break; }
+        }
         if (idx < 0) idx = atoi(val);
         gematria_set_int(inst->engine, key, idx);
     } else {

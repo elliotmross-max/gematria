@@ -1,0 +1,11 @@
+--- src/gematria.c	2026-12-14 16:11:16.000000000 +0000
++++ /tmp/scr/src/gematria.c	2026-12-14 23:49:54.271524009 +0000
+@@ -902,7 +902,7 @@
+             float tl = 0.0f, tr = 0.0f;
+             for (i = 0; i < 4; i++) {
+                 if (s->rd_gain[i] <= 0.0f) continue;
+-                unsigned rp = (s->rd[i] + (unsigned)n) & GM_RING_MASK;
++                unsigned rp = s->rd[i]; s->rd[i] = (rp + 1u) & GM_RING_MASK;
+                 /* the pitch table, actually applied via a delay-length scale */
+                 float pg = s->rd_gain[i] * gm_pit_ratio(s->rd_pit[i]);
+                 pg = gm_clampf(pg, -1.0f, 1.0f);
