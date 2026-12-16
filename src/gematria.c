@@ -1124,7 +1124,7 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
         if (base_smp < 64u) base_smp = 64u;
         if (base_smp > GM_RING_LEN - 2u) base_smp = GM_RING_LEN - 2u;
 
-        float fb = s->fb;
+        float fb = s->eff_echo_fb;   /* s->fb was never set: the ring return was silent */
 
         for (n = 0; n < frames; n++) {
             float inL = fl[n], inR = fr[n];
