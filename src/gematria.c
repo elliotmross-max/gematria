@@ -95,7 +95,7 @@ struct gematria_state_t {
     unsigned echo_off2_cur;                 /* secondary tap distance */
     double   echo_rd_l, echo_rd_r;          /* fractional read, Pitch Voice */
     float    tap2_gain;
-    float    hiss_state;                    /* tape noise */
+    uint32_t hiss_state;                    /* LCG state: must stay integral */
     float    echo_xf;
 
     /* Reverb: six damped combs into three allpass diffusers. */
@@ -265,7 +265,7 @@ gematria_state_t *gematria_create(double sample_rate)
     s->p_makeup = 0.0f;                         /* unity at GM_MAKEUP */
     s->p_sweep = 0.0f;    s->p_link = 0.0f;   s->p_dyn_sens = 0.0f;
     s->p_filt_type = 0;    s->p_pitch_voice = 0; s->p_hiss = 0.0f;
-    s->echo_rd_l = 0.0;   s->echo_rd_r = 0.0;  s->hiss_state = 12345.0f;
+    s->echo_rd_l = 0.0;   s->echo_rd_r = 0.0;  s->hiss_state = 12345u;
     s->p_circuit = 0;
     s->p_sidechain = 0;     s->p_dynamics = 0.0f;    s->p_s1_src = 0; s->p_s1_dst = 0; s->p_s1_amt = 0.0f;
     s->p_s2_src = 0; s->p_s2_dst = 0; s->p_s2_amt = 0.0f;
@@ -675,8 +675,8 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
 
         if (s->p_hiss > 0.0001f) {          /* tape and wire noise, on the return */
             /* LCG in uint32: as float, 2^30 overflows to inf, then NaN. */
-            s->hiss_state = (float)((uint32_t)s->hiss_state * 1664525u + 1013904223u);
-            float nz = (s->hiss_state * 2.3283064e-10f) - 0.5f;
+            s->hiss_state = s->hiss_state * 1664525u + 1013904223u;
+            float nz = ((float)s->hiss_state * 2.3283064e-10f) - 0.5f;
             float amt = s->p_hiss * 0.02f * (1.0f + 0.5f * (float)s->p_decoder);
             dl += nz * amt;
             dr += nz * amt;
