@@ -229,6 +229,13 @@ void process_block(void *instance, int16_t *audio_inout, int frames)
         return;
     }
 
+    /* Tempo, asked every block: the host syncs to a DAW or an external clock,
+     * and reading it once at load left the echo on its default forever. */
+    if (g_host && g_host->get_bpm) {
+        float bpm = g_host->get_bpm();
+        if (bpm >= 20.0f && bpm <= 400.0f) gematria_set_host_tempo(inst->engine, (double)bpm);
+    }
+
     gematria_render(inst->engine, audio_inout, frames);
 
     /* Note out, from OUR clock and on a channel we do not listen on, so the
