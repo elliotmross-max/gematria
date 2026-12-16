@@ -503,5 +503,93 @@ int main(int argc, char **argv)
         }
     }
 
+
+    puts("\n== 11. FULL PANEL SWEEP: every key, every option, wet-only");
+    {
+        /* mix 1.0 so nothing hides under the dry path, and every dependent
+         * knob set non-zero so gated stages can actually run. */
+        struct { const char *key; const char *opts[12]; } T[] = {
+          { "echo_type", { "0","1","2","3","4","5","6","7","8","9","10","11" } },
+          { "pattern",   { "Fwd","Rev","Pend","Step","Stutr", 0 } },
+          { "echo_div",  { "1/16","1/8","3/16","1/4","3/8","1/2", 0 } },
+          { "speed",     { "-12","-7","1x","+7","+12", 0 } },
+          { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP",
+                           "GritHP","GritNotch","Hybrid", 0 } },
+          { "decoder",   { "Clean","Warm","Worn","Buried","Lost", 0 } },
+          { "stereo",    { "Mono","Stereo","Stereo Wide", 0 } },
+          { "circuit",   { "Off","Clean","Tube","FET","VCA","Optical","Diode", 0 } },
+          { "s1_src",    { "None","ClkA","ClkB","S/H","Env", 0 } },
+          { "s1_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel",
+                           "Reverb","RevMid","Mix","Swing","Output", 0 } },
+          { "s2_src",    { "None","ClkA","ClkB","S/H","Env", 0 } },
+          { "s2_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel",
+                           "Reverb","RevMid","Mix","Swing","Output", 0 } },
+          { 0, { 0 } }
+        };
+        for (int t = 0; T[t].key; t++) {
+            int16_t *base = NULL;
+            int dead = 0, live = 0;
+            printf("  -- %s\n", T[t].key);
+            for (int i = 0; T[t].opts[i]; i++) {
+                void *in = api->create_instance(".", "{}");
+                /* everything else up, so a gated stage is open */
+                api->set_param(in, "mix", "1.0");
+                api->set_param(in, "echo_level", "0.9");
+                api->set_param(in, "echo_fb", "0.6");
+                api->set_param(in, "reverb", "0.5");
+                api->set_param(in, "cutoff", "0.6");
+                api->set_param(in, "reso", "0.4");
+                api->set_param(in, "link", "0.3");
+                api->set_param(in, "dynamics", "0.7");
+                api->set_param(in, "hiss", "0.2");
+                /* complete both matrix slots */
+                api->set_param(in, "s1_src", "ClkA");
+                api->set_param(in, "s1_dst", "Cutoff");
+                api->set_param(in, "s1_amt", "0.8");
+                api->set_param(in, "s2_src", "ClkB");
+                api->set_param(in, "s2_dst", "Reso");
+                api->set_param(in, "s2_amt", "0.8");
+                /* the key under test last, so the setup cannot overwrite it */
+                api->set_param(in, T[t].key, T[t].opts[i]);
+                int16_t *o = render(in, 1, T);
+                if (i == 0) { base = o; }
+                else {
+                    int maxd = 0, clip = 0;
+                    for (int j = 0; j < T * 2; j++) {
+                        int d = abs(o[j] - base[j]); if (d > maxd) maxd = d;
+                        if (abs(o[j]) > 32000) clip++;
+                    }
+                    if (maxd) live++; else dead++;
+                    printf("     %-11s vs %-11s %6d %s%s\n", T[t].opts[i], T[t].opts[0],
+                           maxd, maxd ? "ok" : "<-- DEAD", clip ? "  CLIP!" : "");
+                    free(o);
+                }
+                api->destroy_instance(in);
+            }
+            if (base) free(base);
+            printf("     live %d  dead %d\n", live, dead);
+        }
+
+        puts("  -- long hold: 30 s with everything up, watching for runaway");
+        {
+            void *in = api->create_instance(".", "{}");
+            api->set_param(in, "mix", "1.0");
+            api->set_param(in, "echo_level", "0.9");
+            api->set_param(in, "echo_fb", "1.0");
+            api->set_param(in, "reverb", "0.6");
+            api->set_param(in, "dynamics", "0.8");
+            api->set_param(in, "hiss", "0.5");
+            int16_t *o = render(in, 1, T * 10);
+            int pk = 0, clip = 0;
+            for (int j = 0; j < T * 10 * 2; j++) {
+                int a = abs(o[j]); if (a > pk) pk = a;
+                if (a > 32000) clip++;
+            }
+            printf("     peak %6d  clipped %d  %s\n", pk, clip,
+                   clip ? "RUNAWAY" : (pk ? "stable" : "SILENT"));
+            free(o); api->destroy_instance(in);
+        }
+    }
+
     return 0;
 }
