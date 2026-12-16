@@ -195,6 +195,48 @@ int main(int argc, char **argv)
         int k;
 
         puts("\n== 5. PARAMETER SWEEP: each key low then high, output must differ");
+
+        puts("\n== 5b. GATED KEYS, measured with their gate OPEN");
+        {
+            /* { key, setup1_k, setup1_v, setup2_k, setup2_v, setup3_k, setup3_v,
+             *   low, high }  -- enums swept by NAME, floats by value. */
+            static const char *gate[][9] = {
+              { "circuit",  "dynamics","0.8",  "circuit","FET",  0,0,  "Off","FET" },
+              { "dynamics", "circuit", "FET",  "dynamics","0.8", 0,0,  "0.0","0.8" },
+              { "makeup",   "circuit", "FET",  "dynamics","0.8", 0,0,  "0.0","0.9" },
+              { "swing",    "s1_src",  "ClkB", "s1_dst","Cutoff","s1_amt","0.9", "0.0","0.9" },
+              { "shape",    "s1_src",  "ClkA", "s1_dst","Cutoff","s1_amt","0.9", "Sine","Square" },
+              { "predelay", "reverb",  "0.9",  "reverb_decay","0.9", 0,0,  "0.0","0.9" },
+              { "s1_src",   "s1_dst",  "Cutoff","s1_amt","0.9",  0,0,  "None","ClkA" },
+              { "s1_dst",   "s1_src",  "ClkA",  "s1_amt","0.9",  0,0,  "None","Cutoff" },
+              { "s1_amt",   "s1_src",  "ClkA",  "s1_dst","Cutoff",0,0,  "0.0","0.9" },
+              { "s2_src",   "s2_dst",  "Cutoff","s2_amt","0.9",  0,0,  "None","ClkA" },
+              { "s2_dst",   "s2_src",  "ClkA",  "s2_amt","0.9",  0,0,  "None","Cutoff" },
+              { "s2_amt",   "s2_src",  "ClkA",  "s2_dst","Cutoff",0,0,  "0.0","0.9" },
+              { 0,0,0,0,0,0,0,0,0 }
+            };
+            for (int g = 0; gate[g][0]; g++) {
+                int maxd = 0;
+                int16_t *keep = NULL;
+                for (int lo = 0; lo < 2; lo++) {
+                    void *i = api->create_instance(".", "{}");
+                    api->set_param(i, "mix", "1.0");
+                    api->set_param(i, gate[g][1], gate[g][2]);
+                    api->set_param(i, gate[g][3], gate[g][4]);
+                    if (gate[g][5]) api->set_param(i, gate[g][5], gate[g][6]);
+                    api->set_param(i, gate[g][0], lo ? gate[g][8] : gate[g][7]);
+                    int16_t *o = render(i, 1, T);
+                    if (lo == 0) { keep = o; continue; }
+                    if (keep) for (int j = 0; j < T * 2; j++) {
+                        int d = abs(o[j] - keep[j]); if (d > maxd) maxd = d;
+                    }
+                    free(keep); keep = NULL;
+                    free(o); api->destroy_instance(i);
+                }
+                printf("  %-12s gated   %5d %s\n", gate[g][0], maxd, maxd ? "ok" : "<-- DEAD");
+            }
+        }
+
         for (k = 0; FKEYS[k]; k++) {
             void *i = api->create_instance(".", "{}");
             api->set_param(i, "mix", "0.6");

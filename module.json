@@ -304,6 +304,13 @@
         "default": 0
       },
       {
+        "key": "stereo",
+        "name": "Filter",
+        "type": "enum",
+        "default": "Stereo",
+        "options": ["Mono","Stereo"]
+      },
+      {
         "key": "predelay",
         "name": "Pre-Delay",
         "type": "float",
@@ -332,17 +339,7 @@
           "Env"
         ]
       },
-      {
-        "key": "order",
-        "name": "Order",
-        "type": "enum",
-        "default": "Post",
-        "options": [
-          "Pre",
-          "Post"
-        ]
-      },
-      {
+            {
         "key": "echo_type",
         "name": "Echo Type",
         "type": "enum",

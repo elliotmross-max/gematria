@@ -23,11 +23,11 @@
   "filt_type",
   "cutoff",
   "reso",
-  "order",
   "link",
   "predelay",
   "hiss",
-  "pitch_voice"
+  "pitch_voice",
+  "stereo"
  ],
  "Dynamics": [
   "circuit",

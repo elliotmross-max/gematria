@@ -110,7 +110,8 @@ struct gematria_state_t {
     int   metre_num;                        /* beats per cycle, 1..64 */
     int   metre_den;                        /* beat unit, 1..64 */
     float p_echo_fb, p_echo_tone, p_echo_level;
-    float p_reverb, p_reverb_decay, p_predelay, p_width;
+    float p_reverb, p_reverb_decay, p_predelay;
+    int   p_stereo;    /* 0 Mono, 1 Stereo: the dual-filter switch */
     float p_cutoff, p_reso, p_sweep, p_link, p_dyn_sens;
     int   p_pitch_voice;
     float p_hiss;
@@ -256,7 +257,7 @@ gematria_state_t *gematria_create(double sample_rate)
     s->p_echo_div = 1;    s->p_echo_type = 0;    s->p_pattern = 0;  s->p_tape = 2;  s->p_decoder = 0;
     s->p_echo_fb = 0.4f;  s->p_echo_tone = 0.5f; s->p_echo_level = 0.8f;
     s->p_reverb = 0.3f;   s->p_reverb_decay = 0.5f;
-    s->p_predelay = 0.0f; s->p_width = 0.5f;    s->p_cutoff = 0.7f;   s->p_reso = 0.3f;
+    s->p_predelay = 0.0f; s->p_stereo = 1;      s->p_cutoff = 0.7f;   s->p_reso = 0.3f;
     s->p_makeup = 0.0f;                         /* unity at GM_MAKEUP */
     s->p_sweep = 0.0f;    s->p_link = 0.0f;   s->p_dyn_sens = 0.0f;
     s->p_filt_type = 0;    s->p_pitch_voice = 0; s->p_hiss = 0.0f;
@@ -325,6 +326,7 @@ void gematria_set_float(gematria_state_t *s, const char *key, float v)
     else if (!strcmp(key, "rev_cross"))  s->p_rev_cross  = v;
     else if (!strcmp(key, "rev_treble")) s->p_rev_treble = v;
     else if (!strcmp(key, "predelay"))     s->p_predelay     = v;
+    else if (!strcmp(key, "stereo"))       s->p_stereo       = (v != 0);
     else if (!strcmp(key, "hiss"))         s->p_hiss         = v;
     else if (!strcmp(key, "cutoff"))       s->p_cutoff       = v;
     else if (!strcmp(key, "reso"))         s->p_reso         = v;
@@ -417,6 +419,7 @@ int gematria_write_float(gematria_state_t *s, const char *key,
     else if (!strcmp(key, "rev_cross"))  return snprintf(buf, (size_t)buf_len, "%.4f", s->p_rev_cross);
     else if (!strcmp(key, "rev_treble")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_rev_treble);
     else if (!strcmp(key, "predelay"))     return snprintf(buf, (size_t)buf_len, "%.4f", s->p_predelay);
+    else if (!strcmp(key, "stereo"))       return snprintf(buf, (size_t)buf_len, "%d", s->p_stereo);
     else if (!strcmp(key, "hiss"))         return snprintf(buf, (size_t)buf_len, "%.4f", s->p_hiss);
     else if (!strcmp(key, "cutoff"))       return snprintf(buf, (size_t)buf_len, "%.4f", s->p_cutoff);
     else if (!strcmp(key, "reso"))         return snprintf(buf, (size_t)buf_len, "%.4f", s->p_reso);
@@ -776,7 +779,8 @@ static void gm_compress(gematria_state_t *s, float *l, float *r, int frames)
         if (sag > 0.0f) gr *= (1.0f - sag * 0.35f);
         if (gr > 1.0f) gr = 1.0f;
 
-        float mk = 1.0f;                          /* fixed: makeup key is gone */
+        /* Makeup now reaches the gain: eff_makeup is clamped to +/-0.5. */
+        float mk = 1.0f + s->eff_makeup;
         float cg = 1.0f + colour * 1.5f;
         l[n] = gm_soft(l[n] * gr * mk * (1.0f + (cg - 1.0f) * fabsf(l[n])));
         r[n] = gm_soft(r[n] * gr * mk * (1.0f + (cg - 1.0f) * fabsf(r[n])));
@@ -991,8 +995,9 @@ static void gm_filter(gematria_state_t *s, float *l, float *r, int frames)
     if (fc > 16500.0f) fc = 16500.0f;
     if (fc < 20.0f)    fc = 20.0f;
 
-    /* Link offsets the right channel: a stereo spread of the corner. */
-    float fcr = fc * exp2f(s->p_link * 2.0f);
+    /* Dual filter: STEREO offsets the right channel's corner, MONO makes both
+     * channels one filter again -- the behaviour before the second stage. */
+    float fcr = s->p_stereo ? fc * exp2f(s->p_link * 2.0f) : fc;
     if (fcr > 16500.0f) fcr = 16500.0f;
     if (fcr < 20.0f)    fcr = 20.0f;
 
@@ -1102,10 +1107,9 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
     }
 
     /* Chain: Filter -> Echo when Order is Pre, Echo -> Filter when Post. */
-    if (s->p_order == 0) gm_filter(s, fl, fr, frames);
-    gm_echo(s, fl, fr, frames);
+    if (s->p_order == 0) { gm_filter(s, fl, fr, frames); gm_echo(s, fl, fr, frames); }
+    else                 { gm_echo(s, fl, fr, frames); gm_filter(s, fl, fr, frames); }
     gm_reverb(s, fl, fr, frames);
-    if (s->p_order == 1) gm_filter(s, fl, fr, frames);
 
     /* Compression sits at the very end, before Output: this is what lets it
      * hold a level on a master chain. Clean's stage two is always behind it. */

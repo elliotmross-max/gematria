@@ -96,6 +96,11 @@ static const char *const GMT_OPTS_PITCH_VOICE[] = { "Off", "-12", "-7", "+7", "+
 #define GMT_PITCH_VOICE_12 4
 #define GMT_PITCH_VOICE_COUNT 5
 
+static const char *const GMT_OPTS_STEREO[] = { "Mono", "Stereo", 0 };
+#define GMT_STEREO_MONO 0
+#define GMT_STEREO_STEREO 1
+#define GMT_STEREO_COUNT 2
+
 static const char *const GMT_OPTS_SIDECHAIN[] = { "None", "ClkA", "ClkB", "S/H", "Env", 0 };
 #define GMT_SIDECHAIN_NONE 0
 #define GMT_SIDECHAIN_CLKA 1
@@ -103,11 +108,6 @@ static const char *const GMT_OPTS_SIDECHAIN[] = { "None", "ClkA", "ClkB", "S/H",
 #define GMT_SIDECHAIN_S_H 3
 #define GMT_SIDECHAIN_ENV 4
 #define GMT_SIDECHAIN_COUNT 5
-
-static const char *const GMT_OPTS_ORDER[] = { "Pre", "Post", 0 };
-#define GMT_ORDER_PRE 0
-#define GMT_ORDER_POST 1
-#define GMT_ORDER_COUNT 2
 
 static const char *const GMT_OPTS_ECHO_TYPE[] = { "Drum Multi-Tap", "Chorus Analog", "Flag Sweep", "Studio Mod", "Reverse Mod", "Dark BBD", "Twin-Drum", "Tube Reel", "Multi-Head Tape", "Hybrid Cluster", "Octave Reverse", "Tape Sketchpad", "Harmonic Reso", 0 };
 #define GMT_ECHO_TYPE_DRUM_MULTI_TAP 0
@@ -125,6 +125,6 @@ static const char *const GMT_OPTS_ECHO_TYPE[] = { "Drum Multi-Tap", "Chorus Anal
 #define GMT_ECHO_TYPE_HARMONIC_RESO 12
 #define GMT_ECHO_TYPE_COUNT 13
 
-static const char *const GMT_INT_KEYS[] = { "echo_div", "pattern", "tape", "metre_num", "metre_den", "filt_type", "circuit", "s1_src", "s1_dst", "s2_dst", "s2_src", "pitch_voice", "sidechain", "order", "echo_type", 0 };
+static const char *const GMT_INT_KEYS[] = { "echo_div", "pattern", "tape", "metre_num", "metre_den", "filt_type", "circuit", "s1_src", "s1_dst", "s2_dst", "s2_src", "pitch_voice", "stereo", "sidechain", "echo_type", 0 };
 
 #endif

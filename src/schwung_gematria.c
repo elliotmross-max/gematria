@@ -78,7 +78,8 @@ typedef struct {
 /* Every enum key in module.json, with its options in manifest order. The host
  * sends an option NAME ("1/8", "Tube", "+7"); an index ("3") is accepted too.
  * metre_num / metre_den are plain ints. Everything else is a float. */
-typedef struct { const char *key; const char *opts[8]; } gmt_enum_t;
+/* Destination lists carry eleven options; the old [8] truncated them. */
+typedef struct { const char *key; const char *opts[16]; } gmt_enum_t;
 static const gmt_enum_t gmt_enums[] = {
     { "echo_div",  { "1/16","1/8","3/16","1/4","3/8","1/2" } },
     { "pattern",   { "Fwd","Rev","Pend","Step","Stutr" } },
@@ -89,11 +90,13 @@ static const gmt_enum_t gmt_enums[] = {
     { "pitch_voice", { "Off","-12","-7","+7","+12" } },
     { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP","GritHP","GritNotch","Hybrid" } },
     { "order",     { "Pre","Post" } },
+    { "stereo",    { "Mono","Stereo" } },
     { "shape",     { "Sine","Tri","Square" } },
     { "circuit",   { "Off","Clean","Tube","FET","VCA","Optical","Diode" } },
     { "s1_src",    { "None","ClkA","ClkB","S/H","Env" } },
-    { "s1_dst",    { "None","Cutoff","Reso","EchoFb","Tone","Reverb","Mix","Swing" } },
-    { "s2_dst",    { "None","Cutoff","Reso","EchoFb","Tone","Reverb","Mix","Swing" } },
+    { "s1_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output" } },
+    { "s2_src",    { "None","ClkA","ClkB","S/H","Env" } },
+    { "s2_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output" } },
 };
 
 static const gmt_enum_t *gmt_find_enum(const char *key)
@@ -180,10 +183,18 @@ void set_param(void *instance, const char *key, const char *val)
         const gmt_enum_t *e = gmt_find_enum(key);
         int idx = -1;
         if (e) {   /* name first: Tape's "0" is a name, not index 0 */
-            for (int i = 0; i < 8 && e->opts[i]; i++)
+            for (int i = 0; i < 16 && e->opts[i]; i++)
                 if (!strcmp(val, e->opts[i])) { idx = i; break; }
         }
-        if (idx < 0) idx = atoi(val);
+        /* A name that matches nothing must not become index 0 by accident:
+         * atoi("Cutoff") is 0, which is NONE for every enum here. Only fall
+         * back to atoi for something that really is numeric. */
+        if (idx < 0) {
+            char *end = NULL;
+            long num = strtol(val, &end, 10);
+            if (end == val || (end && *end)) return;   /* not a name, not a number */
+            idx = (int)num;
+        }
         gematria_set_int(inst->engine, key, idx);
     } else {
         gematria_set_float(inst->engine, key, (float)atof(val));
