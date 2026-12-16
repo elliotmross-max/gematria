@@ -141,6 +141,7 @@ struct gematria_state_t {
     unsigned sh_seed;
     float add_echo_fb, add_echo_tone, add_echo_level, add_swing;
     float add_reverb, add_rv_decay, add_cutoff, add_reso, add_mix;
+    float add_output;
 
     int   decoder;                          /* 0..4 Clean..Lost */
     float g_eff, t_eff;                     /* grit/tone after Decoder */
@@ -190,7 +191,7 @@ static void gm_recompute(gematria_state_t *s)
     s->eff_echo_tone    = gm_clampf(s->p_echo_tone    + s->add_echo_tone,  0.0f, 1.0f);
     s->eff_echo_level   = gm_clampf(s->p_echo_level   + s->add_echo_level, 0.0f, 1.0f);
     s->eff_reverb       = gm_clampf(s->p_reverb       + s->add_reverb,     0.0f, 1.0f);
-    s->eff_reverb_decay = gm_clampf(s->p_reverb_decay + s->add_rv_decay,   0.0f, 1.0f);
+    s->eff_reverb_decay = gm_clampf(s->p_reverb_decay + s->add_rv_decay * 0.5f,   0.0f, 1.0f);
     s->eff_cutoff       = gm_clampf(s->p_cutoff       + s->add_cutoff,     0.0f, 1.0f);
     s->eff_reso         = gm_clampf(s->p_reso         + s->add_reso,       0.0f, 1.0f);
     s->eff_mix          = gm_clampf(s->p_mix          + s->add_mix,        0.0f, 1.0f);
@@ -684,8 +685,10 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
         s->echo_damp_l += (dl - s->echo_damp_l) * (1.0f - damp);
         s->echo_damp_r += (dr - s->echo_damp_r) * (1.0f - damp);
 
-        float wl = gm_soft(l[n] * s->p_output + s->echo_damp_l * fb);
-        float wr = gm_soft(r[n] * s->p_output + s->echo_damp_r * fb);
+        /* Output must scale the program, not the echo's own input: it was
+         * applied here AND at the output stage, so it changed the balance. */
+        float wl = gm_soft(l[n] + s->echo_damp_l * fb);
+        float wr = gm_soft(r[n] + s->echo_damp_r * fb);
         s->echo_l[s->echo_w] = wl;
         s->echo_r[s->echo_w] = wr;
         s->echo_w = (s->echo_w + 1u) & (s->echo_len - 1u);
@@ -943,7 +946,7 @@ static float gm_mod_sum(const gematria_state_t *s, int dst)
             case GM_SRC_ENV:  v = s->env_val;   break;
             default:          v = 0.0f;         break;
         }
-        total += s->p_s1_amt * v;
+        total += gm_clampf(s->p_s1_amt, -1.0f, 1.0f) * v;
     }
 
     if (s->p_s2_dst == dst && s->p_s2_src != GM_SRC_NONE) {
@@ -954,7 +957,7 @@ static float gm_mod_sum(const gematria_state_t *s, int dst)
             case GM_SRC_ENV:  v = s->env_val;   break;
             default:          v = 0.0f;         break;
         }
-        total += s->p_s2_amt * v;
+        total += gm_clampf(s->p_s2_amt, -1.0f, 1.0f) * v;
     }
     return gm_clampf(total, -1.0f, 1.0f);
 }
@@ -1149,6 +1152,9 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
         s->add_reso       = gm_mod_sum(s, GM_DST_RESO);
         s->add_mix        = gm_mod_sum(s, GM_DST_MIX);
         s->add_swing      = gm_mod_sum(s, GM_DST_SWING);
+        /* Output was offered as a destination with no sum behind it: the key
+         * did nothing at all. */
+        s->add_output     = gm_mod_sum(s, GM_DST_OUTPUT);
         gm_recompute(s);   /* eff_* = raw + matrix; was only run on param change */
     }
 
@@ -1263,7 +1269,7 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
     }
 
     for (n = 0; n < frames; n++) {
-        float g = s->p_output * 2.0f;   /* 0 .. 2x, unity at 0.5 */
+        float g = gm_clampf(s->p_output + s->add_output, 0.0f, 1.0f) * 2.0f;
         float outL = gm_clampf(fl[n] * g, -1.0f, 1.0f);
         float outR = gm_clampf(fr[n] * g, -1.0f, 1.0f);
         int32_t oL = (int32_t)(outL * 32767.0f);

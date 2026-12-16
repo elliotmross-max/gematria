@@ -48,7 +48,7 @@
           "Stutr"
         ]
       },
-            {
+      {
         "key": "metre_num",
         "name": "Metre Numerator",
         "type": "int",
@@ -116,7 +116,7 @@
       },
       {
         "key": "rev_mid",
-        "name": "Rev Mid",
+        "name": "Mid Decay",
         "type": "float",
         "min": 0,
         "max": 1,
@@ -201,7 +201,7 @@
         "key": "s1_amt",
         "name": "Slot 1 Amount",
         "type": "float",
-        "min": 0,
+        "min": -1,
         "max": 1,
         "default": 0.0
       },
@@ -228,13 +228,13 @@
         "key": "s2_amt",
         "name": "Slot 2 Amount",
         "type": "float",
-        "min": 0,
+        "min": -1,
         "max": 1,
         "default": 0.0
       },
       {
         "key": "rev_bass",
-        "name": "Rev Bass",
+        "name": "Bass Decay",
         "type": "float",
         "min": 0,
         "max": 1,
@@ -242,7 +242,7 @@
       },
       {
         "key": "rev_cross",
-        "name": "Rev Cross",
+        "name": "Crossover",
         "type": "float",
         "min": 0,
         "max": 1,
@@ -250,7 +250,7 @@
       },
       {
         "key": "rev_treble",
-        "name": "Rev Treble",
+        "name": "Treble Damp",
         "type": "float",
         "min": 0,
         "max": 1,
@@ -269,23 +269,33 @@
           "Env"
         ]
       },
-                  {
+      {
         "key": "stereo",
         "name": "Filter",
         "type": "enum",
         "default": "Stereo",
-        "options": ["Mono","Stereo","Stereo Wide"]
+        "options": [
+          "Mono",
+          "Stereo",
+          "Stereo Wide"
+        ]
       },
       {
         "key": "speed",
         "name": "Tape Speed",
         "type": "enum",
         "default": "1x",
-        "options": ["-12","-7","1x","+7","+12"]
+        "options": [
+          "-12",
+          "-7",
+          "1x",
+          "+7",
+          "+12"
+        ]
       },
       {
         "key": "predelay",
-        "name": "Pre-Delay",
+        "name": "Reverb Pre-Delay",
         "type": "float",
         "min": 0,
         "max": 1,
@@ -293,7 +303,7 @@
       },
       {
         "key": "link",
-        "name": "Link",
+        "name": "Filter Spread",
         "type": "float",
         "min": 0,
         "max": 1,
@@ -312,7 +322,7 @@
           "Env"
         ]
       },
-            {
+      {
         "key": "echo_type",
         "name": "Echo Type",
         "type": "enum",
