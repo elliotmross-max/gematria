@@ -308,7 +308,8 @@ int main(int argc, char **argv)
                 int pk = 0, mxstep = 0, nbig = 0, jmax = 0;
                 for (int j = T - NA; j < T; j++) {
                     int v = abs(o[j * 2]); if (v > pk) pk = v;
-                    if (j > T - NA) { int st = abs(o[j * 2] - o[(j - 1) * 2]); if (st > mxstep) { mxstep = st; jmax = j; } if (st > 1500) nbig++; }
+                    if (j > T - NA) { int st = abs(o[j * 2] - o[(j - 1) * 2]); if (st > mxstep) { mxstep = st; jmax = j;
+    printf("   STAGE at %d: pre=%d post=%d prev=%d\n", j, o[j*2], o[(j+1)*2], o[(j-1)*2]); } if (st > 1500) nbig++; }
                 }
                 char lab[80]; snprintf(lab, sizeof lab, "%s decoder %-6s %s", cfg ? "zeros," : "defaults,", dec[d], sil ? "silent" : "sine");
                 if (sil) printf("%-38s peak %5d LSB\n", lab, pk);

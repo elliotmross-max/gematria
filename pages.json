@@ -1,42 +1,42 @@
 {
-  "Chop": [
-    "echo_div",
-    "echo_type",
-    "pattern",
-    "tape",
-    "metre_num",
-    "metre_den",
-    "mix",
-    "output"
-  ],
-  "Space": [
-    "echo_fb",
-    "echo_tone",
-    "echo_level",
-    "reverb",
-    "rev_bass",
-    "rev_mid",
-    "rev_cross",
-    "rev_treble"
-  ],
-  "Filter": [
-    "filt_type",
-    "cutoff",
-    "reso",
-    "order",
-    "link",
-    "sweep_depth",
-    "predelay",
-    "hiss"
-  ],
-  "Dynamics": [
-    "circuit",
-    "sidechain",
-    "s1_src",
-    "s1_dst",
-    "s1_amt",
-    "s2_src",
-    "s2_dst",
-    "s2_amt"
-  ]
+ "Chop": [
+  "echo_div",
+  "echo_type",
+  "pattern",
+  "tape",
+  "metre_num",
+  "metre_den",
+  "mix",
+  "output"
+ ],
+ "Space": [
+  "echo_fb",
+  "echo_tone",
+  "echo_level",
+  "reverb",
+  "rev_bass",
+  "rev_mid",
+  "rev_cross",
+  "rev_treble"
+ ],
+ "Filter": [
+  "filt_type",
+  "cutoff",
+  "reso",
+  "order",
+  "link",
+  "predelay",
+  "hiss",
+  "pitch_voice"
+ ],
+ "Dynamics": [
+  "circuit",
+  "sidechain",
+  "s1_src",
+  "s1_dst",
+  "s1_amt",
+  "s2_src",
+  "s2_dst",
+  "s2_amt"
+ ]
 }

@@ -536,6 +536,12 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
     float fb = s->eff_echo_fb * ep->fb_cap;             /* always < 1 */
     if (fb > ep->fb_cap) fb = ep->fb_cap;
     float damp = 0.25f + s->eff_echo_tone * 0.70f + ep->damp_add;
+    /* damp is the one-pole coefficient in the feedback write. Above 1.0 it
+     * inverts and rings instead of averaging, and Drum Multi-Tap lands at 1.26
+     * on its own. Clamp it: the profile table is not the only thing that can
+     * push it there once the mod matrix writes echo_tone. */
+    if (damp > 0.999f) damp = 0.999f;
+    if (damp < 0.0f)   damp = 0.0f;
 
     /* How the pattern walks the buffer. The step advances once per beat at
      * the host's tempo, so the sequence locks to the grid. */

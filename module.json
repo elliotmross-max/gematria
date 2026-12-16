@@ -168,14 +168,6 @@
         "default": 0.3
       },
       {
-        "key": "sweep_depth",
-        "name": "Sweep Depth",
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "default": 0.0
-      },
-      {
         "key": "circuit",
         "name": "Circuit",
         "type": "enum",
