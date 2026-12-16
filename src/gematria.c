@@ -97,8 +97,10 @@ struct gematria_state_t {
 
     float gl_ic1_l, gl_ic2_l, gl_ic1_r, gl_ic2_r;
 
-    float bp_ic1_l, bp_ic2_l, bp_ic1_r, bp_ic2_r;   /* Grit SVF, both channels */
-    float gr_ic1_l, gr_ic2_l, gr_ic1_r, gr_ic2_r;   /* Grit SVF, both channels */
+    float bp_ic1_l, bp_ic2_l, bp_ic1_r, bp_ic2_r;   /* Smooth stage 1 */
+    float s2_ic1_l, s2_ic2_l, s2_ic1_r, s2_ic2_r;   /* Smooth stage 2 */
+    float hy_ic1_l, hy_ic2_l, hy_ic1_r, hy_ic2_r;   /* Hybrid grit band */
+    float gr_ic1_l, gr_ic2_l, gr_ic1_r, gr_ic2_r;   /* Grit / single stage */
 
     /* Echo: a real feedback line, clocked. */
     float *echo_l, *echo_r;
@@ -169,12 +171,6 @@ static inline float gm_soft(float x)
     return x - (x * x * x) * (1.0f / 3.0f);
 }
 
-static inline unsigned gm_rand(unsigned *s)
-{
-    unsigned x = *s;
-    x ^= x << 13; x ^= x >> 17; x ^= x << 5;
-    *s = x; return x;
-}
 
 /* THE ONLY PITCH AUTHORITY. Index 0..3: -12, +12, -7, +7. */
 static inline float gm_pit_ratio(int idx)
@@ -312,6 +308,9 @@ void gematria_reset(gematria_state_t *s)
     for (i = 0; i < 3; i++) {
         s->bp_ic1_l = s->bp_ic2_l = s->bp_ic1_r = s->bp_ic2_r = 0.0f;
     }
+    s->s2_ic1_l = s->s2_ic2_l = s->s2_ic1_r = s->s2_ic2_r = 0.0f;
+    s->hy_ic1_l = s->hy_ic2_l = s->hy_ic1_r = s->hy_ic2_r = 0.0f;
+    s->gr_ic1_l = s->gr_ic2_l = s->gr_ic1_r = s->gr_ic2_r = 0.0f;
     gm_recompute(s);
 }
 
@@ -912,12 +911,20 @@ static void gm_svf(gematria_state_t *s, float *l, float *r, int frames,
     float a2 = g * a1, a3 = g * a2;
     float *ic1l, *ic2l, *ic1r, *ic2r;
 
-    if (gslot < 0) {
+    /* Every stage owns its integrators. Cascaded stages sharing one set
+     * corrupted both and put wideband noise on Smooth LP / HP, the default. */
+    if (gslot == 0) {                      /* Grit / single stage */
         ic1l = &s->gr_ic1_l; ic2l = &s->gr_ic2_l;
         ic1r = &s->gr_ic1_r; ic2r = &s->gr_ic2_r;
-    } else {
+    } else if (gslot == 1) {               /* Smooth stage 1 */
         ic1l = &s->bp_ic1_l; ic2l = &s->bp_ic2_l;
         ic1r = &s->bp_ic1_r; ic2r = &s->bp_ic2_r;
+    } else if (gslot == 2) {               /* Smooth stage 2 */
+        ic1l = &s->s2_ic1_l; ic2l = &s->s2_ic2_l;
+        ic1r = &s->s2_ic1_r; ic2r = &s->s2_ic2_r;
+    } else {                               /* Hybrid grit band */
+        ic1l = &s->hy_ic1_l; ic2l = &s->hy_ic2_l;
+        ic1r = &s->hy_ic1_r; ic2r = &s->hy_ic2_r;
     }
 
     for (n = 0; n < frames; n++) {
@@ -978,23 +985,23 @@ static void gm_filter(gematria_state_t *s, float *l, float *r, int frames)
 
     switch (t) {
         case 0: case 1: case 2:
-            gm_svf(s, l, r, frames, g, k, 0, t, 0);                  /* 12 dB */
-            gm_svf(s, l, r, frames, gr, k, 0, t, 1);                 /* 24 dB */
+            gm_svf(s, l, r, frames, g, k, 0, t, 1);                  /* 12 dB */
+            gm_svf(s, l, r, frames, gr, k, 0, t, 2);                 /* 24 dB */
             break;
         case 3: case 4: case 5: case 6:
-            gm_svf(s, l, r, frames, g, k, 1, t - 3, -1);             /* Grit  */
+            gm_svf(s, l, r, frames, g, k, 1, t - 3, 0);              /* Grit  */
             break;
         case 7:                                                      /* Hybrid */
             for (n = 0; n < frames; n++) { tmp_l[n] = l[n]; tmp_r[n] = r[n]; }
-            gm_svf(s, l, r, frames, g,  k, 0, 0, -1);                /* SmoothLP */
-            gm_svf(s, tmp_l, tmp_r, frames, g * 2.0f, k, 1, 1, 2);   /* GritBP 2x */
+            gm_svf(s, l, r, frames, g,  k, 0, 0, 0);                /* SmoothLP */
+            gm_svf(s, tmp_l, tmp_r, frames, g * 2.0f, k, 1, 1, 3);   /* GritBP 2x */
             for (n = 0; n < frames; n++) {
                 l[n] = 0.5f * (l[n] + tmp_l[n]);
                 r[n] = 0.5f * (r[n] + tmp_r[n]);
             }
             break;
         default:
-            gm_svf(s, l, r, frames, g, k, 0, 0, -1);
+            gm_svf(s, l, r, frames, g, k, 0, 0, 0);
             break;
     }
 }
