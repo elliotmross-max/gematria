@@ -159,10 +159,12 @@ static inline float gm_soft(float x)
 static inline float gm_pit_ratio(int idx)
 {
     switch (idx) {
+        /* Order matches module.json: Off, -12, -7, +7, +12 -- the caller
+         * passes p_pitch_voice - 1, so index 0 is -12. */
         case 0:  return 0.5f;        /* -12 */
-        case 1:  return 2.0f;        /* +12 */
-        case 2:  return 0.667420f;   /* -7  */
-        default: return 1.498307f;   /* +7  */
+        case 1:  return 0.667420f;   /* -7  */
+        case 2:  return 1.498307f;   /* +7  */
+        default: return 2.0f;        /* +12 */
     }
 }
 

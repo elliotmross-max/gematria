@@ -84,6 +84,9 @@ static const gmt_enum_t gmt_enums[] = {
     { "pattern",   { "Fwd","Rev","Pend","Step","Stutr" } },
     { "tape",      { "-12","-7","0","+7","+12" } },
     { "decoder",   { "Clean","Warm","Worn","Buried","Lost" } },
+    /* The engine reads gm_pit_ratio(p_pitch_voice - 1), so index 1 is the
+     * first ratio. Off is index 0 and never reaches the resampler. */
+    { "pitch_voice", { "Off","-12","-7","+7","+12" } },
     { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP","GritHP","GritNotch","Hybrid" } },
     { "order",     { "Pre","Post" } },
     { "shape",     { "Sine","Tri","Square" } },
