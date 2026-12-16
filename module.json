@@ -269,15 +269,7 @@
           "Env"
         ]
       },
-            {
-        "key": "hiss",
-        "name": "Hiss",
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "default": 0
-      },
-      {
+                  {
         "key": "stereo",
         "name": "Filter",
         "type": "enum",

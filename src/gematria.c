@@ -132,6 +132,7 @@ struct gematria_state_t {
     /* Compressor: Clean's two-stage model. Stage one sweeps
      * compress -> limit -> sag; stage two is a fixed limiter behind it. */
     float c_env, c_gr, c_det;
+    float gr_last;                          /* most recent gain reduction */
     int   p_circuit;      /* 0 Off, 1 Slow, 2 Fast */
     int   p_sidechain;    /* 0 Off, else a GM_SRC_* index */
     float clk_a, clk_b, sh_val, sh_slewed, env_val;
@@ -194,7 +195,9 @@ static void gm_recompute(gematria_state_t *s)
     s->eff_reso         = gm_clampf(s->p_reso         + s->add_reso,       0.0f, 1.0f);
     s->eff_mix          = gm_clampf(s->p_mix          + s->add_mix,        0.0f, 1.0f);
     s->eff_swing        = gm_clampf(s->p_swing + s->add_swing, 0.0f, 1.0f);
-    s->eff_makeup       = gm_clampf(s->p_makeup, -0.5f, 0.5f);
+    /* +-1.0 -> about -12 dB .. +12 dB. The old +-0.5 was +-3.5 dB, which
+     * cannot restore level after 20:1, so the knob read as broken. */
+    s->eff_makeup       = gm_clampf(s->p_makeup, -1.0f, 1.0f);
 
     m = s->eff_mix;
     s->wet = m;
@@ -270,7 +273,7 @@ gematria_state_t *gematria_create(double sample_rate)
     s->p_sweep = 0.0f;    s->p_link = 0.0f;   s->p_dyn_sens = 0.0f;
     s->p_filt_type = 0;    s->p_pitch_voice = 0; s->p_hiss = 0.0f;
     s->echo_rd_l = 0.0;   s->echo_rd_r = 0.0;  s->hiss_state = 12345u;
-    s->p_circuit = 0;
+    s->p_circuit = 1;      /* Clean, not Off: Dynamics must do something */
     s->p_sidechain = 0;     s->p_dynamics = 0.0f;    s->p_s1_src = 0; s->p_s1_dst = 0; s->p_s1_amt = 0.0f;
     s->p_s2_src = 0; s->p_s2_dst = 0; s->p_s2_amt = 0.0f;
     s->p_mix   = 0.50f;
@@ -775,6 +778,7 @@ static void gm_compress(gematria_state_t *s, float *l, float *r, int frames)
     float r_c = 1.0f - expf(-1.0f / (rel * s->sr));
 
     float env = s->c_env, det = s->c_det;
+    float gr_last = 1.0f;
 
     for (n = 0; n < frames; n++) {
         float dl = fabsf(l[n]), dr = fabsf(r[n]);
@@ -799,9 +803,11 @@ static void gm_compress(gematria_state_t *s, float *l, float *r, int frames)
         }
         if (sag > 0.0f) gr *= (1.0f - sag * 0.35f);
         if (gr > 1.0f) gr = 1.0f;
+        gr_last = gr;
 
-        /* Makeup now reaches the gain: eff_makeup is clamped to +/-0.5. */
-        float mk = 1.0f + s->eff_makeup;
+        /* Makeup in dB: unity at 0, up to about +12 dB so the level lost to
+         * gain reduction can be recovered. */
+        float mk = powf(10.0f, s->eff_makeup * 0.6f);
         float cg = 1.0f + colour * 1.5f;
         l[n] = gm_soft(l[n] * gr * mk * (1.0f + (cg - 1.0f) * fabsf(l[n])));
         r[n] = gm_soft(r[n] * gr * mk * (1.0f + (cg - 1.0f) * fabsf(r[n])));
@@ -809,7 +815,7 @@ static void gm_compress(gematria_state_t *s, float *l, float *r, int frames)
 
     s->c_env = env;
     s->c_det = det;
-    s->c_gr  = 1.0f - env;
+    s->c_gr  = gr_last;   /* last gain reduction, for get_param */
 }
 
 /* ---- stage two: a fixed limiter behind stage one ------------------------ */

@@ -186,7 +186,7 @@ int main(int argc, char **argv)
     {
         static const char *FKEYS[] = {
             "echo_fb","echo_tone","echo_level","reverb","rev_bass","rev_mid",
-            "rev_cross","rev_treble","predelay","hiss","cutoff","reso",
+            "rev_cross","rev_treble","predelay","cutoff","reso",
             "link","sweep_depth","mix","output","s1_amt","s2_amt", 0 };
         static const char *IKEYS[] = {
             "echo_div","pattern","tape","metre_num","metre_den","decoder",
@@ -541,8 +541,7 @@ int main(int argc, char **argv)
                 api->set_param(in, "reso", "0.4");
                 api->set_param(in, "link", "0.3");
                 api->set_param(in, "dynamics", "0.7");
-                api->set_param(in, "hiss", "0.2");
-                /* complete both matrix slots */
+                                /* complete both matrix slots */
                 api->set_param(in, "s1_src", "ClkA");
                 api->set_param(in, "s1_dst", "Cutoff");
                 api->set_param(in, "s1_amt", "0.8");
@@ -578,8 +577,7 @@ int main(int argc, char **argv)
             api->set_param(in, "echo_fb", "1.0");
             api->set_param(in, "reverb", "0.6");
             api->set_param(in, "dynamics", "0.8");
-            api->set_param(in, "hiss", "0.5");
-            int16_t *o = render(in, 1, T * 10);
+                        int16_t *o = render(in, 1, T * 10);
             int pk = 0, clip = 0;
             for (int j = 0; j < T * 10 * 2; j++) {
                 int a = abs(o[j]); if (a > pk) pk = a;
