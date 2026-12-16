@@ -120,6 +120,7 @@ struct gematria_state_t {
     float p_swing, p_mix, p_output, p_dynamics, p_makeup, p_s1_amt, p_s2_amt;
     int   p_s1_src, p_s1_dst, p_s2_src, p_s2_dst;
     int   p_echo_div, p_pattern, p_tape, p_decoder, p_filt_type, p_order;
+    int   p_speed;          /* 0 -12, 1 -7, 2 unity, 3 +7, 4 +12: ONE tape speed */
     int   p_echo_type;
     float eff_echo_fb, eff_echo_tone, eff_echo_level;
     float eff_reverb, eff_reverb_decay, eff_cutoff, eff_reso, eff_mix, eff_swing;
@@ -259,6 +260,7 @@ gematria_state_t *gematria_create(double sample_rate)
     s->decoder = 1;
     s->p_mix = 0.5f;      s->p_output = 0.5f;
     s->p_echo_div = 1;    s->p_echo_type = 0;    s->p_pattern = 0;  s->p_tape = 2;  s->p_decoder = 0;
+    s->p_speed = 2;                         /* unity */
     s->p_echo_fb = 0.4f;  s->p_echo_tone = 0.5f; s->p_echo_level = 0.8f;
     s->p_reverb = 0.3f;   s->p_reverb_decay = 0.5f;
     s->p_predelay = 0.0f; s->p_stereo = 1;      s->p_cutoff = 0.7f;   s->p_reso = 0.3f;
@@ -534,6 +536,13 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
     float bpm = (s->host_bpm > 1.0f) ? s->host_bpm : 120.0f;
     float beat = 60.0f / bpm;
     float t = beat * div_beat[di] / speed;             /* seconds */
+    /* One speed sets both: a faster capstan shortens the gap between
+     * repeats and raises the pitch of what is already on the tape. */
+    static const float speed_ratio[5] = { 0.5f, 0.666667f, 1.0f, 1.5f, 2.0f };
+    int si = s->p_speed;
+    if (si < 0) si = 0; if (si > 4) si = 4;
+    float tps = speed_ratio[si];
+    t = t / tps;
     unsigned d = (unsigned)(t * s->sr);
     if (d < 32u) d = 32u;
     if (d > s->echo_len - 2u) d = s->echo_len - 2u;
@@ -618,8 +627,8 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
         unsigned rp = (s->echo_w - (unsigned)s->echo_off_cur) & mask;
         float dl, dr;
 
-        if (s->p_pitch_voice > 0) {         /* resampled read: transposes the repeats */
-            float pr = gm_pit_ratio(s->p_pitch_voice - 1);
+        if (s->p_speed != 2) {              /* tape running off speed */         /* resampled read: transposes the repeats */
+            float pr = tps;                 /* the same tps that set the time */
             { static int once = 0; if (!once) { once = 1; fprintf(stderr, "PITCHVOICE p=%d pr=%.6f rd_l=%.3f\n", s->p_pitch_voice, pr, s->echo_rd_l); } }
             /* Offset is measured against echo_w, which already advances one
              * per sample, so it must advance by (pr - 1). The old -= pr
