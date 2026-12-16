@@ -837,19 +837,25 @@ static void gm_mod_run(gematria_state_t *s, float in_level, int frames)
     float af = 1.0f - expf(-a_hz * (float)frames * s->sr_inv);
     float bf = 1.0f - expf(-b_hz * (float)frames * s->sr_inv);
 
+    /* Advance the phases by this block's worth of frames, then sample the
+     * oscillators once per FRAME. Stepping them only once per block made the
+     * matrix a 128-sample staircase, which no destination could be heard
+     * through. */
     s->clk_a_ph += af;
-    if (s->clk_a_ph >= 1.0f) s->clk_a_ph -= 1.0f;
     s->clk_b_ph += bf;
-    if (s->clk_b_ph >= 1.0f) {
+    s->clk_a_step = af;
+    s->clk_b_step = bf;
+    while (s->clk_a_ph >= 1.0f) s->clk_a_ph -= 1.0f;
+    while (s->clk_b_ph >= 1.0f) {
         s->clk_b_ph -= 1.0f;
         s->sh_seed = s->sh_seed * 1664525u + 1013904223u;
         s->sh_val = ((float)((s->sh_seed >> 8) & 0xFFFFu) / 65536.0f) * 2.0f - 1.0f;
     }
 
-    /* shapes: Sine, Tri, Pulse, then the stepped value */
     {
         s->clk_a = gm_lfo_shape(s->p_shape, s->clk_a_ph, s->sh_val);
-        s->clk_b = gm_lfo_shape(7, s->clk_b_ph, s->sh_val);   /* slower clock */
+        /* B follows the same shape knob: it was hard-coded to 7. */
+        s->clk_b = gm_lfo_shape(s->p_shape, s->clk_b_ph, s->sh_val);
     }
 
     /* slew rounds the steps, so a jump can glide */

@@ -203,8 +203,8 @@ int main(int argc, char **argv)
             static const char *gate[][9] = {
               { "circuit",  "dynamics","0.8",  "circuit","FET",  0,0,  "Off","FET" },
               { "dynamics", "circuit", "FET",  "dynamics","0.8", 0,0,  "0.0","0.8" },
-              { "makeup",   "circuit", "FET",  "dynamics","0.8", 0,0,  "0.0","0.9" },
-              { "swing",    "s1_src",  "ClkB", "s1_dst","Cutoff","s1_amt","0.9", "0.0","0.9" },
+              { "makeup",   "circuit", "FET",  "dynamics","0.8", 0,0,  "-0.5","0.5" },
+              { "swing",    "s1_src",  "ClkA", "s1_dst","Cutoff","s1_amt","0.9", "0.0","0.9" },
               { "shape",    "s1_src",  "ClkA", "s1_dst","Cutoff","s1_amt","0.9", "Sine","Square" },
               { "predelay", "reverb",  "0.9",  "reverb_decay","0.9", 0,0,  "0.0","0.9" },
               { "s1_src",   "s1_dst",  "Cutoff","s1_amt","0.9",  0,0,  "None","ClkA" },
