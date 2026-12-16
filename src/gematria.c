@@ -610,8 +610,11 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
 
         if (s->p_pitch_voice > 0) {         /* resampled read: transposes the repeats */
             float pr = gm_pit_ratio(s->p_pitch_voice - 1);
-            s->echo_rd_l -= (double)pr;
-            s->echo_rd_r -= (double)pr;
+            /* Offset is measured against echo_w, which already advances one
+             * per sample, so it must advance by (pr - 1). The old -= pr
+             * gave an absolute advance of 1 - pr: right only at pr 0.5. */
+            s->echo_rd_l += (double)pr - 1.0;
+            s->echo_rd_r += (double)pr - 1.0;
             while (s->echo_rd_l <      0.0) s->echo_rd_l += (double)s->echo_len;
             while (s->echo_rd_r <      0.0) s->echo_rd_r += (double)s->echo_len;
             while (s->echo_rd_l >= (double)s->echo_len) s->echo_rd_l -= (double)s->echo_len;
@@ -660,7 +663,8 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
         s->tap2_gain = tap2_gain;
 
         if (s->p_hiss > 0.0001f) {          /* tape and wire noise, on the return */
-            s->hiss_state = s->hiss_state * 1664525.0f + 1013904223.0f;
+            /* LCG in uint32: as float, 2^30 overflows to inf, then NaN. */
+            s->hiss_state = (float)((uint32_t)s->hiss_state * 1664525u + 1013904223u);
             float nz = (s->hiss_state * 2.3283064e-10f) - 0.5f;
             float amt = s->p_hiss * 0.02f * (1.0f + 0.5f * (float)s->p_decoder);
             dl += nz * amt;
