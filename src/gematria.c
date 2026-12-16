@@ -1150,6 +1150,10 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
 
         for (n = 0; n < frames; n++) {
             float inL = fl[n], inR = fr[n];
+            { static int once = 0;
+              if (!once && n == 0 && frames > 0) { once = 1;
+                fprintf(stderr, "STAGE inL=%.5f inR=%.5f clk=%.4f step=%d\n",
+                        inL, inR, clk, step); } }
 
             clk += step_inc;
             if (clk >= 1.0f) {
