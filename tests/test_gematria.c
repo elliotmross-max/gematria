@@ -391,5 +391,117 @@ int main(int argc, char **argv)
         }
     }
 
+
+    puts("\n== 9. PATTERN and ECHO DIVISION, each option against the first");
+    {
+        /* Wet-only and a long feedback so the repeats are the whole signal:
+         * at the default mix the dry path hides every timing change. */
+        static const char *pat[] = { "Fwd","Rev","Pend","Step","Stutr" };
+        static const char *div[] = { "1/16","1/8","3/16","1/4","3/8","1/2" };
+        int16_t *base = NULL;
+
+        puts("  -- pattern (echo_div fixed at 1/4)");
+        for (int i = 0; i < 5; i++) {
+            void *in = api->create_instance(".", "{}");
+            api->set_param(in, "mix", "1.0");
+            api->set_param(in, "echo_level", "0.9");
+            api->set_param(in, "echo_fb", "0.6");
+            api->set_param(in, "echo_div", "1/4");
+            api->set_param(in, "pattern", pat[i]);
+            int16_t *o = render(in, 1, T);
+            if (i == 0) { base = o; } else {
+                int maxd = 0;
+                for (int j = 0; j < T * 2; j++) {
+                    int d = abs(o[j] - base[j]); if (d > maxd) maxd = d;
+                }
+                printf("   pattern %-6s vs Fwd   %6d %s\n", pat[i], maxd,
+                       maxd ? "ok" : "<-- DEAD");
+                free(o);
+            }
+            api->destroy_instance(in);
+        }
+        if (base) free(base);
+
+        puts("  -- echo_div (pattern fixed at Fwd)");
+        for (int i = 0; i < 6; i++) {
+            void *in = api->create_instance(".", "{}");
+            api->set_param(in, "mix", "1.0");
+            api->set_param(in, "echo_level", "0.9");
+            api->set_param(in, "echo_fb", "0.6");
+            api->set_param(in, "pattern", "Fwd");
+            api->set_param(in, "echo_div", div[i]);
+            int16_t *o = render(in, 1, T);
+            if (i == 0) { base = o; } else {
+                int maxd = 0;
+                for (int j = 0; j < T * 2; j++) {
+                    int d = abs(o[j] - base[j]); if (d > maxd) maxd = d;
+                }
+                printf("   echo_div %-6s vs 1/16  %6d %s\n", div[i], maxd,
+                       maxd ? "ok" : "<-- DEAD");
+                free(o);
+            }
+            api->destroy_instance(in);
+        }
+        if (base) free(base);
+    }
+
+
+    puts("\n== 10. REMAINING SWEEPS: speed, filter type, decoder, stereo, hiss, reverb");
+    {
+        struct { const char *key; const char *opts[12]; } T[] = {
+          { "speed",     { "-12","-7","1x","+7","+12", 0 } },
+          { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP",
+                           "GritHP","GritNotch","Hybrid", 0 } },
+          { "decoder",   { "Clean","Warm","Worn","Buried","Lost", 0 } },
+          { "stereo",    { "Mono","Stereo","Stereo Wide", 0 } },
+          { "circuit",   { "Off","Clean","Tube","FET","VCA","Optical","Diode", 0 } },
+          { 0, { 0 } }
+        };
+        for (int t = 0; T[t].key; t++) {
+            int16_t *base = NULL;
+            printf("  -- %s\\n", T[t].key);
+            for (int i = 0; T[t].opts[i]; i++) {
+                void *in = api->create_instance(".", "{}");
+                api->set_param(in, "mix", "1.0");
+                api->set_param(in, "echo_level", "0.9");
+                api->set_param(in, "reverb", "0.5");
+                api->set_param(in, "dynamics", "0.7");
+                api->set_param(in, "cutoff", "0.6");
+                api->set_param(in, T[t].key, T[t].opts[i]);
+                int16_t *o = render(in, 1, T);
+                if (i == 0) { base = o; }
+                else {
+                    int maxd = 0;
+                    for (int j = 0; j < T * 2; j++) {
+                        int d = abs(o[j] - base[j]); if (d > maxd) maxd = d;
+                    }
+                    printf("     %-11s vs %-11s %6d %s\\n", T[t].opts[i], T[t].opts[0],
+                           maxd, maxd ? "ok" : "<-- DEAD");
+                    free(o);
+                }
+                api->destroy_instance(in);
+            }
+            if (base) free(base);
+        }
+
+        puts("  -- hiss (swept, then held 20 s for NaN/stability)");
+        for (int v = 0; v < 2; v++) {
+            void *in = api->create_instance(".", "{}");
+            api->set_param(in, "mix", "1.0");
+            api->set_param(in, "echo_level", "0.9");
+            api->set_param(in, "echo_fb", "0.7");
+            api->set_param(in, "hiss", v ? "0.9" : "0.0");
+            int16_t *o = render(in, 1, T * 6);            /* ~18 s */
+            int pk = 0, nan = 0;
+            for (int j = 0; j < T * 6 * 2; j++) {
+                int a = abs(o[j]); if (a > pk) pk = a;
+                if (a > 32000) nan++;
+            }
+            printf("     hiss %-4s peak %6d  clipped %d %s\\n", v ? "0.9" : "0.0",
+                   pk, nan, pk ? "ok" : "<-- SILENT");
+            free(o); api->destroy_instance(in);
+        }
+    }
+
     return 0;
 }

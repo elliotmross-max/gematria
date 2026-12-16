@@ -113,7 +113,7 @@ struct gematria_state_t {
     int   metre_den;                        /* beat unit, 1..64 */
     float p_echo_fb, p_echo_tone, p_echo_level;
     float p_reverb, p_reverb_decay, p_predelay;
-    int   p_stereo;    /* 0 Mono, 1 Stereo: the dual-filter switch */
+    int   p_stereo;    /* 0 Mono, 1 Stereo, 2 Stereo Wide: the dual-filter mode */
     float p_cutoff, p_reso, p_sweep, p_link, p_dyn_sens;
     int   p_pitch_voice;
     float p_hiss;
@@ -121,6 +121,7 @@ struct gematria_state_t {
     int   p_s1_src, p_s1_dst, p_s2_src, p_s2_dst;
     int   p_echo_div, p_pattern, p_tape, p_decoder, p_filt_type, p_order;
     int   p_speed;          /* 0 -12, 1 -7, 2 unity, 3 +7, 4 +12: ONE tape speed */
+    float p_spread;         /* stereo: how far apart the two filter corners sweep */
     int   p_echo_type;
     float eff_echo_fb, eff_echo_tone, eff_echo_level;
     float eff_reverb, eff_reverb_decay, eff_cutoff, eff_reso, eff_mix, eff_swing;
@@ -261,6 +262,7 @@ gematria_state_t *gematria_create(double sample_rate)
     s->p_mix = 0.5f;      s->p_output = 0.5f;
     s->p_echo_div = 1;    s->p_echo_type = 0;    s->p_pattern = 0;  s->p_tape = 2;  s->p_decoder = 0;
     s->p_speed = 2;                         /* unity */
+    s->p_spread = 0.0f;                     /* no spread until Stereo and raised */
     s->p_echo_fb = 0.4f;  s->p_echo_tone = 0.5f; s->p_echo_level = 0.8f;
     s->p_reverb = 0.3f;   s->p_reverb_decay = 0.5f;
     s->p_predelay = 0.0f; s->p_stereo = 1;      s->p_cutoff = 0.7f;   s->p_reso = 0.3f;
@@ -1022,7 +1024,20 @@ static void gm_filter(gematria_state_t *s, float *l, float *r, int frames)
 
     /* Dual filter: STEREO offsets the right channel's corner, MONO makes both
      * channels one filter again -- the behaviour before the second stage. */
-    float fcr = s->p_stereo ? fc * exp2f(s->p_link * 2.0f) : fc;
+    /* STEREO: the two channels sweep in opposite directions. `spread` sets
+     * how far apart their corners are, so a slow LFO walks the image. MONO
+     * collapses both channels onto one corner. */
+    /* MONO: both channels share one corner. STEREO: the right channel is
+     * offset by Link. STEREO WIDE: both corners sweep, in opposition, so the
+     * image walks -- which is the spread without a second knob. */
+    float fcr = fc;
+    if (s->p_stereo == 1) {
+        fcr = fc * exp2f(s->p_link * 2.0f);
+    } else if (s->p_stereo == 2) {
+        float sp = 0.5f * s->clk_a;
+        fcr = fc * exp2f(s->p_link * 2.0f + sp * 2.0f);
+        fc  = fc * exp2f(-sp * 2.0f);
+    }
     if (fcr > 16500.0f) fcr = 16500.0f;
     if (fcr < 20.0f)    fcr = 20.0f;
 

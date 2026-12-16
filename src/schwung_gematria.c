@@ -90,7 +90,7 @@ static const gmt_enum_t gmt_enums[] = {
     { "pitch_voice", { "Off","-12","-7","+7","+12" } },
     { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP","GritHP","GritNotch","Hybrid" } },
     { "order",     { "Pre","Post" } },
-    { "stereo",    { "Mono","Stereo" } },
+    { "stereo",    { "Mono","Stereo","Stereo Wide" } },
     { "speed",     { "-12","-7","1x","+7","+12" } },
     { "speed",     { "-12","-7","1x","+7","+12" } },
     { "shape",     { "Sine","Tri","Square" } },

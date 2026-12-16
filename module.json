@@ -282,7 +282,7 @@
         "name": "Filter",
         "type": "enum",
         "default": "Stereo",
-        "options": ["Mono","Stereo"]
+        "options": ["Mono","Stereo","Stereo Wide"]
       },
       {
         "key": "speed",

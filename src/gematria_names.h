@@ -80,10 +80,11 @@ static const char *const GMT_OPTS_S2_SRC[] = { "None", "ClkA", "ClkB", "S/H", "E
 #define GMT_S2_SRC_ENV 4
 #define GMT_S2_SRC_COUNT 5
 
-static const char *const GMT_OPTS_STEREO[] = { "Mono", "Stereo", 0 };
+static const char *const GMT_OPTS_STEREO[] = { "Mono", "Stereo", "Stereo Wide", 0 };
 #define GMT_STEREO_MONO 0
 #define GMT_STEREO_STEREO 1
-#define GMT_STEREO_COUNT 2
+#define GMT_STEREO_STEREO_WIDE 2
+#define GMT_STEREO_COUNT 3
 
 static const char *const GMT_OPTS_SPEED[] = { "-12", "-7", "1x", "+7", "+12", 0 };
 #define GMT_SPEED_12 0
