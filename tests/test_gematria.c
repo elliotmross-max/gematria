@@ -305,14 +305,14 @@ int main(int argc, char **argv)
                 if (cfg) for (int k = 0; ALLZERO_FLOATS[k]; k++) api->set_param(i, ALLZERO_FLOATS[k], "0");
                 api->set_param(i, "decoder", dec[d]);
                 int16_t *o = render(i, sil ? 0 : 1, T);
-                int pk = 0, mxstep = 0, nbig = 0;
+                int pk = 0, mxstep = 0, nbig = 0, jmax = 0;
                 for (int j = T - NA; j < T; j++) {
                     int v = abs(o[j * 2]); if (v > pk) pk = v;
-                    if (j > T - NA) { int st = abs(o[j * 2] - o[(j - 1) * 2]); if (st > mxstep) mxstep = st; if (st > 1500) nbig++; }
+                    if (j > T - NA) { int st = abs(o[j * 2] - o[(j - 1) * 2]); if (st > mxstep) { mxstep = st; jmax = j; } if (st > 1500) nbig++; }
                 }
                 char lab[80]; snprintf(lab, sizeof lab, "%s decoder %-6s %s", cfg ? "zeros," : "defaults,", dec[d], sil ? "silent" : "sine");
                 if (sil) printf("%-38s peak %5d LSB\n", lab, pk);
-                else { analyse(lab, o, T, 440); printf("%-38s   max step %5d LSB, steps>1500: %d\n", "", mxstep, nbig); }
+                else { analyse(lab, o, T, 440); printf("%-38s   max step %5d LSB, steps>1500: %d\n", "", mxstep, nbig); printf("%-38s   at %d  mod-eighth %d  mod-block %d  |", "", jmax, jmax % (int)(SR / 4), jmax % BLK); for (int q = -4; q <= 4; q++) printf(" %d", o[(jmax + q) * 2]); printf("\n"); }
                 free(o); api->destroy_instance(i);
             }
         }

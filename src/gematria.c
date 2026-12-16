@@ -107,7 +107,7 @@ struct gematria_state_t {
     unsigned echo_len, echo_w;
     float echo_fb, echo_mix, echo_damp_l, echo_damp_r;
     unsigned echo_step, echo_idx;
-    unsigned echo_off_cur, echo_off_prev;   /* read offsets, crossfaded on change */
+    double   echo_off_cur, echo_off_prev;   /* read offsets, crossfaded on change */
     unsigned echo_off2_cur;                 /* secondary tap distance */
     double   echo_rd_l, echo_rd_r;          /* fractional read, Pitch Voice */
     float    tap2_gain;
@@ -502,6 +502,17 @@ static const gm_echo_profile_t gm_echo_types[] = {
     { "Harmonic Reso",   TAP_FWD,  2.0f, 0.36f, 0.34f, 0.72f , 0.00f },
 };
 
+static float gm_echo_read(const float *buf, unsigned w, double delay, unsigned mask)
+{
+    double len = (double)(mask + 1u);
+    while (delay <  0.0) delay += len;
+    while (delay >= len) delay -= len;
+    double pos = (double)w - delay, base = floor(pos), frac = pos - base;
+    unsigned i0 = (unsigned)((long long)base) & mask;
+    unsigned i1 = (i0 + 1u) & mask;
+    return buf[i0] * (float)(1.0 - frac) + buf[i1] * (float)frac;
+}
+
 static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
 {
     int n;
@@ -589,11 +600,18 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
         }
         s->echo_off2_cur = d2;
         if (off != s->echo_off_cur) {          /* step or tempo change: fade, don't jump */
-            s->echo_off_prev = s->echo_off_cur;
+            /* If a fade is already in flight, prev must be where the head
+             * actually is now - the interpolated position - not the old
+             * target, or the read snaps when a step lands mid-crossfade. */
+            float done = 1.0f - s->echo_xf;    /* 0 at fade start, 1 at end */
+            s->echo_off_prev = (done > 0.0f)
+                ? s->echo_off_cur * done + s->echo_off_prev * (1.0f - done)
+                : s->echo_off_cur;
             s->echo_off_cur  = off;
             s->echo_xf = 1.0f;
         }
-        unsigned rp = (s->echo_w - s->echo_off_cur) & (s->echo_len - 1u);
+        unsigned mask = s->echo_len - 1u;
+        unsigned rp = (s->echo_w - (unsigned)s->echo_off_cur) & mask;
         float dl, dr;
 
         if (s->p_pitch_voice > 0) {         /* resampled read: transposes the repeats */
@@ -623,12 +641,16 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
             dr += s->echo_r[r2] * s->tap2_gain;
         }
         if (s->echo_xf > 0.0f) {
-            unsigned rq = (s->echo_w - s->echo_off_prev) & (s->echo_len - 1u);
             float a = s->echo_xf;
-            dl = dl * (1.0f - a) + s->echo_l[rq] * a;
-            dr = dr * (1.0f - a) + s->echo_r[rq] * a;
+            float pl = gm_echo_read(s->echo_l, s->echo_w, s->echo_off_prev, mask);
+            float pr_ = gm_echo_read(s->echo_r, s->echo_w, s->echo_off_prev, mask);
+            dl = dl * (1.0f - a) + pl * a;
+            dr = dr * (1.0f - a) + pr_ * a;
             s->echo_xf -= xf_step;
-            if (s->echo_xf < 0.0f) s->echo_xf = 0.0f;
+            if (s->echo_xf <= 0.0f) {          /* fade done: prev tracks cur */
+                s->echo_xf = 0.0f;
+                s->echo_off_prev = s->echo_off_cur;
+            }
         }
 
         /* one-pole damping in the feedback path, so repeats darken */
