@@ -70,6 +70,8 @@ struct gematria_state_t {
     unsigned wpos;
 
     unsigned rd[4];
+    unsigned rd_prev[4];                    /* old tap positions, faded across */
+    float    rd_xf;                         /* 1 -> 0 across the ring fade */
     float    rd_gain[4];
     int      rd_pit[4];
 
@@ -297,7 +299,8 @@ void gematria_reset(gematria_state_t *s)
     s->echo_w = 0;
     if (s->echo_l) memset(s->echo_l, 0, s->echo_len * sizeof(float));
     if (s->echo_r) memset(s->echo_r, 0, s->echo_len * sizeof(float));
-    for (i = 0; i < 4; i++) { s->rd[i] = 0; s->rd_gain[i] = 0.0f; s->rd_pit[i] = 1; }
+    for (i = 0; i < 4; i++) { s->rd[i] = s->rd_prev[i] = 0; s->rd_gain[i] = 0.0f; s->rd_pit[i] = 1; }
+    s->rd_xf = 0.0f;
     for (i = 0; i < 3; i++) {
         s->bp_ic1_l = s->bp_ic2_l = s->bp_ic1_r = s->bp_ic2_r = 0.0f;
     }
@@ -1156,6 +1159,10 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
 
                 unsigned seed = s->seq_seed;
                 if (s->mode == 0) {
+                    /* Latch the positions in use before moving them, so the
+                     * fade starts from what is actually being read. */
+                    for (i = 0; i < 4; i++) s->rd_prev[i] = s->rd[i];
+                    s->rd_xf = 1.0f;
                     s->rd[0] = (s->wpos - base_smp) & GM_RING_MASK;
                     s->rd_pit[0] = (s->t_eff > 0.5f) ? 1 : 3;
                     s->rd_gain[0] = 0.60f;
@@ -1174,12 +1181,27 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
             for (i = 0; i < 4; i++) {
                 if (s->rd_gain[i] <= 0.0f) continue;
                 unsigned rp = s->rd[i]; s->rd[i] = (rp + 1u) & GM_RING_MASK;
+                unsigned rq = s->rd_prev[i];
                 /* the pitch table, actually applied via a delay-length scale */
                 float pg = s->rd_gain[i] * gm_pit_ratio(s->rd_pit[i]);
                 pg = gm_clampf(pg, -1.0f, 1.0f);
                 float dg = pg * (1.0f - s->g_eff * 0.35f);
-                tl += s->ring_l[rp] * dg;
-                tr += s->ring_r[rp] * dg;
+                (void)0;
+                float sl = s->ring_l[rp], sr = s->ring_r[rp];
+                if (s->rd_xf > 0.0f) {          /* fade off the previous tap */
+                    sl = sl * (1.0f - s->rd_xf) + s->ring_l[rq] * s->rd_xf;
+                    sr = sr * (1.0f - s->rd_xf) + s->ring_r[rq] * s->rd_xf;
+                }
+                tl += sl * dg;
+                tr += sr * dg;
+            }
+
+            if (s->rd_xf > 0.0f) {
+                s->rd_xf -= 1.0f / (0.006f * s->sr);   /* ~6 ms, as gm_echo uses */
+                if (s->rd_xf <= 0.0f) {
+                    s->rd_xf = 0.0f;
+                    for (i = 0; i < 4; i++) s->rd_prev[i] = s->rd[i];
+                }
             }
 
             float wtl = gm_sanitize(gm_soft(inL + tl * fb));
