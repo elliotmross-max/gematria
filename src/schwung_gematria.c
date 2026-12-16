@@ -91,6 +91,8 @@ static const gmt_enum_t gmt_enums[] = {
     { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP","GritHP","GritNotch","Hybrid" } },
     { "order",     { "Pre","Post" } },
     { "stereo",    { "Mono","Stereo" } },
+    { "speed",     { "-12","-7","1x","+7","+12" } },
+    { "speed",     { "-12","-7","1x","+7","+12" } },
     { "shape",     { "Sine","Tri","Square" } },
     { "circuit",   { "Off","Clean","Tube","FET","VCA","Optical","Diode" } },
     { "s1_src",    { "None","ClkA","ClkB","S/H","Env" } },

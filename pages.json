@@ -6,7 +6,8 @@
   "metre_num",
   "metre_den",
   "mix",
-  "output"
+  "output",
+  "speed"
  ],
  "Space": [
   "echo_fb",

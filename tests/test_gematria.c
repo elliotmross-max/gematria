@@ -363,7 +363,7 @@ int main(int argc, char **argv)
 
     puts("\n== 8. PITCH VOICE ratios (440 Hz in; expect 220 / ~293 / 440 / 660 / 880)");
     {
-        static const char *pvnames[] = { "1", "2", "3", "4", "5" };
+        static const char *pvnames[] = { "-12", "-7", "1x", "+7", "+12" };
         /* Zero everything except the echo itself: echo_level gates the whole
          * stage, so zeroing it made the previous run measure the dry path. */
         static const char *KEEP[] = { "echo_level", "echo_fb", NULL };
@@ -377,7 +377,7 @@ int main(int argc, char **argv)
             api->set_param(i, "echo_level", "0.9");
             api->set_param(i, "echo_fb",    "0.5");
             api->set_param(i, "mix",        "1.0");   /* wet only: hear the repeat */
-            api->set_param(i, "pitch_voice", pvnames[pvi]);
+            api->set_param(i, "speed", pvnames[pvi]);
             int16_t *o = render(i, 1, T);
             int last = 0, zc = 0;
             for (int j = T / 3; j < T; j++) {

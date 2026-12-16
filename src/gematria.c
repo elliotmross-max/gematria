@@ -368,6 +368,10 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
         s->p_circuit = (int)gm_clampf((float)v, 0.0f, 6.0f);
     } else if (!strcmp(key, "sidechain")) {
         s->p_sidechain = (int)gm_clampf((float)v, 0.0f, (float)(GM_SRC_COUNT - 1));
+    } else if (!strcmp(key, "speed")) {
+        /* Table routes the name; the value has to be stored here or p_speed
+         * stays at its default and the read never leaves the fixed tap. */
+        s->p_speed = (int)gm_clampf((float)v, 0.0f, 4.0f);
     } else if (!strcmp(key, "pitch_voice")) {
         s->p_pitch_voice = (int)gm_clampf((float)v, 0.0f, 5.0f);
     } else if (!strcmp(key, "filt_type")) {

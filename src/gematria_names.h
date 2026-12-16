@@ -85,6 +85,14 @@ static const char *const GMT_OPTS_STEREO[] = { "Mono", "Stereo", 0 };
 #define GMT_STEREO_STEREO 1
 #define GMT_STEREO_COUNT 2
 
+static const char *const GMT_OPTS_SPEED[] = { "-12", "-7", "1x", "+7", "+12", 0 };
+#define GMT_SPEED_12 0
+#define GMT_SPEED_7 1
+#define GMT_SPEED_1X 2
+#define GMT_SPEED_7 3
+#define GMT_SPEED_12 4
+#define GMT_SPEED_COUNT 5
+
 static const char *const GMT_OPTS_SIDECHAIN[] = { "None", "ClkA", "ClkB", "S/H", "Env", 0 };
 #define GMT_SIDECHAIN_NONE 0
 #define GMT_SIDECHAIN_CLKA 1
@@ -109,6 +117,6 @@ static const char *const GMT_OPTS_ECHO_TYPE[] = { "Drum Multi-Tap", "Chorus Anal
 #define GMT_ECHO_TYPE_HARMONIC_RESO 12
 #define GMT_ECHO_TYPE_COUNT 13
 
-static const char *const GMT_INT_KEYS[] = { "echo_div", "pattern", "metre_num", "metre_den", "filt_type", "circuit", "s1_src", "s1_dst", "s2_dst", "s2_src", "stereo", "sidechain", "echo_type", 0 };
+static const char *const GMT_INT_KEYS[] = { "echo_div", "pattern", "metre_num", "metre_den", "filt_type", "circuit", "s1_src", "s1_dst", "s2_dst", "s2_src", "stereo", "speed", "sidechain", "echo_type", 0 };
 
 #endif

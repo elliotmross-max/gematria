@@ -285,6 +285,13 @@
         "options": ["Mono","Stereo"]
       },
       {
+        "key": "speed",
+        "name": "Tape Speed",
+        "type": "enum",
+        "default": "1x",
+        "options": ["-12","-7","1x","+7","+12"]
+      },
+      {
         "key": "predelay",
         "name": "Pre-Delay",
         "type": "float",
