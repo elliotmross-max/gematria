@@ -43,24 +43,6 @@
  * across the bar and realigns every second bar. */
 #define GM_MAX_METRE 64
 
-/* Klang constants (from the ported source). */
-#define KL_FREQ_MIN 0.5f
-#define KL_FREQ_MAX 2000.0f
-#define KL_SPREAD   1.006f
-#define KL_LFO_MAX  12.0f
-#define KL_DEPTH_MAX 0.75f
-#define KL_LFO_SKEW 0.83f
-
-/* Howl constants (from the ported source). */
-#define HW_FC_MIN  80.0f
-#define HW_FC_MAX  1950.0f
-#define HW_GAP_MIN 3.0e-5f
-#define HW_GAP_MAX 1.2e-3f
-#define HW_GIN     0.12f
-#define HW_DRIVE   2.4f
-#define HW_DETUNE  1.012f
-#define HW_WET_TRIM 0.42f
-
 
 /* ---- modulation matrix, in the DS800's shape ---------------------------
  * Six slots, each a source, a destination and a depth. Any source reaches any
@@ -138,6 +120,7 @@ struct gematria_state_t {
     int   p_echo_type;
     float eff_echo_fb, eff_echo_tone, eff_echo_level;
     float eff_reverb, eff_reverb_decay, eff_cutoff, eff_reso, eff_mix, eff_swing;
+    float eff_makeup;                       /* p_makeup + matrix, like eff_swing */
     float host_bpm;      /* set from the host, not a knob */
     int   p_shape;       /* 0 sine 1 triangle 2 square */
 
@@ -202,6 +185,7 @@ static void gm_recompute(gematria_state_t *s)
     s->eff_reso         = gm_clampf(s->p_reso         + s->add_reso,       0.0f, 1.0f);
     s->eff_mix          = gm_clampf(s->p_mix          + s->add_mix,        0.0f, 1.0f);
     s->eff_swing        = gm_clampf(s->p_swing + s->add_swing, 0.0f, 1.0f);
+    s->eff_makeup       = gm_clampf(s->p_makeup, -0.5f, 0.5f);
 
     m = s->eff_mix;
     s->wet = m;
@@ -246,7 +230,10 @@ gematria_state_t *gematria_create(double sample_rate)
      * These are the Freeverb tunings. */
     {
     s->rev = gm_rev_create(s->sr);
-    if (!s->rev) { free(s); return NULL; }
+    if (!s->rev) {
+        free(s->ring_l); free(s->ring_r); free(s);
+        return NULL;
+    }
     s->p_rev_bass = 0.5f; s->p_rev_cross = 0.5f; s->p_rev_treble = 0.5f;
 
     }
@@ -268,6 +255,7 @@ gematria_state_t *gematria_create(double sample_rate)
     s->p_echo_fb = 0.4f;  s->p_echo_tone = 0.5f; s->p_echo_level = 0.8f;
     s->p_reverb = 0.3f;   s->p_reverb_decay = 0.5f;
     s->p_predelay = 0.0f; s->p_width = 0.5f;    s->p_cutoff = 0.7f;   s->p_reso = 0.3f;
+    s->p_makeup = 0.0f;                         /* unity at GM_MAKEUP */
     s->p_sweep = 0.0f;    s->p_link = 0.0f;   s->p_dyn_sens = 0.0f;
     s->p_filt_type = 0;    s->p_pitch_voice = 0; s->p_hiss = 0.0f;
     s->echo_rd_l = 0.0;   s->echo_rd_r = 0.0;  s->hiss_state = 12345.0f;
@@ -1174,8 +1162,10 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
             s->ring_r[s->wpos] = gm_clampf(wtr, -1.2f, 1.2f);
             s->wpos = (s->wpos + 1u) & GM_RING_MASK;
 
-            fl[n] = s->dry * dryl[n] + s->wet * gm_soft(inL + tl * GM_MAKEUP);
-            fr[n] = s->dry * dryr[n] + s->wet * gm_soft(inR + tr * GM_MAKEUP);
+            /* was a constant; the knob and the mod matrix now scale it */
+            float mk = GM_MAKEUP * (1.0f + s->eff_makeup);
+            fl[n] = s->dry * dryl[n] + s->wet * gm_soft(inL + tl * mk);
+            fr[n] = s->dry * dryr[n] + s->wet * gm_soft(inR + tr * mk);
         }
 
         s->clk_phase = clk; s->step = step; s->bar_step = bar;
