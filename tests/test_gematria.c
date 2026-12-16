@@ -155,7 +155,7 @@ int main(int argc, char **argv)
     api = init(&host);
     printf("api_version %u\n\n", api->api_version);
 
-    const int T = SR * 3;
+    const int T = SR * 5;
     char mbuf[32];
 
     puts("== 1. SILENT INPUT, module defaults (mix 0.5) -- anything nonzero is generated inside the module");

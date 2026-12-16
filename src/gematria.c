@@ -619,6 +619,7 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
             dl = s->echo_l[i0] * (1.0f - fl) + s->echo_l[i1] * fl;
             dr = s->echo_r[j0] * (1.0f - fr) + s->echo_r[j1] * fr;
         } else {
+            rp = (s->echo_w - (unsigned)s->echo_off_cur) & mask;
             dl = s->echo_l[rp];
             dr = s->echo_r[rp];
         }
