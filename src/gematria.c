@@ -132,6 +132,7 @@ struct gematria_state_t {
     int   p_sidechain;    /* 0 Off, else a GM_SRC_* index */
     float clk_a, clk_b, sh_val, sh_slewed, env_val;
     float clk_a_ph, clk_b_ph;
+    float clk_a_step, clk_b_step;   /* per-block phase step, applied per frame */
     unsigned sh_seed;
     float add_echo_fb, add_echo_tone, add_echo_level, add_swing;
     float add_reverb, add_rv_decay, add_cutoff, add_reso, add_mix;
