@@ -6,110 +6,103 @@
     "[{\"key\":\"echo_div\",\"name\":\"Echo Division\",\"type\":\"enum\",\"default\":\"1/8" \
     "\",\"options\":[\"1/16\",\"1/8\",\"3/16\",\"1/4\",\"3/8\",\"1/2\"]},{\"key\":\"pattern\"," \
     "\"name\":\"Pattern\",\"type\":\"enum\",\"default\":\"Fwd\",\"options\":[\"Fwd\",\"Rev\"," \
-    "\"Pend\",\"Step\",\"Stutr\"]},{\"key\":\"tape\",\"name\":\"Tape\",\"type\":\"enum\",\"def" \
-    "ault\":\"0\",\"options\":[\"-12\",\"-7\",\"0\",\"+7\",\"+12\"]},{\"key\":\"metre_num\",\"n" \
-    "ame\":\"Metre Numerator\",\"type\":\"int\",\"min\":1,\"max\":64,\"default\":7,\"step" \
-    "\":1},{\"key\":\"metre_den\",\"name\":\"Metre Denominator\",\"type\":\"int\",\"min\":" \
-    "1,\"max\":64,\"default\":8,\"step\":1},{\"key\":\"mix\",\"name\":\"Mix\",\"type\":\"flo" \
-    "at\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"output\",\"name\":\"Output\",\"ty" \
-    "pe\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"echo_fb\",\"name\":\"Ec" \
-    "ho Feedback\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.4},{\"key\":\"ech" \
-    "o_tone\",\"name\":\"Echo Tone\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0." \
-    "5},{\"key\":\"echo_level\",\"name\":\"Echo Level\",\"type\":\"float\",\"min\":0,\"max" \
-    "\":1,\"default\":0.8},{\"key\":\"reverb\",\"name\":\"Reverb\",\"type\":\"float\",\"min" \
-    "\":0,\"max\":1,\"default\":0.3},{\"key\":\"rev_mid\",\"name\":\"Rev Mid\",\"type\":\"f" \
-    "loat\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"filt_type\",\"name\":\"Filter" \
-    " Type\",\"type\":\"enum\",\"default\":\"SmoothLP\",\"options\":[\"SmoothLP\",\"Smoot" \
-    "hBP\",\"SmoothHP\",\"GritLP\",\"GritBP\",\"GritHP\",\"GritNotch\",\"Hybrid\"]},{\"ke" \
-    "y\":\"cutoff\",\"name\":\"Cutoff\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0" \
-    ".7},{\"key\":\"reso\",\"name\":\"Resonance\",\"type\":\"float\",\"min\":0,\"max\":1,\"d" \
-    "efault\":0.3},{\"key\":\"circuit\",\"name\":\"Circuit\",\"type\":\"enum\",\"default\"" \
-    ":\"Off\",\"options\":[\"Off\",\"Slow\",\"Fast\"]},{\"key\":\"s1_src\",\"name\":\"Slot 1" \
-    " Source\",\"type\":\"enum\",\"default\":\"None\",\"options\":[\"None\",\"ClkA\",\"ClkB" \
-    "\",\"S/H\",\"Env\"]},{\"key\":\"s1_dst\",\"name\":\"Slot 1 Destination\",\"type\":\"en" \
-    "um\",\"default\":\"None\",\"options\":[\"None\",\"Cutoff\",\"Reso\",\"EchoFb\",\"EchoT" \
-    "one\",\"EchoLevel\",\"Reverb\",\"RevMid\",\"Mix\",\"Swing\",\"Output\"]},{\"key\":\"s1" \
-    "_amt\",\"name\":\"Slot 1 Amount\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":" \
-    "0.0},{\"key\":\"s2_dst\",\"name\":\"Slot 2 Destination\",\"type\":\"enum\",\"defaul" \
-    "t\":\"None\",\"options\":[\"None\",\"Cutoff\",\"Reso\",\"EchoFb\",\"EchoTone\",\"EchoL" \
-    "evel\",\"Reverb\",\"RevMid\",\"Mix\",\"Swing\",\"Output\"]},{\"key\":\"s2_amt\",\"name" \
-    "\":\"Slot 2 Amount\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\"" \
-    ":\"rev_bass\",\"name\":\"Rev Bass\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\"" \
-    ":0.5},{\"key\":\"rev_cross\",\"name\":\"Rev Cross\",\"type\":\"float\",\"min\":0,\"ma" \
-    "x\":1,\"default\":0.5},{\"key\":\"rev_treble\",\"name\":\"Rev Treble\",\"type\":\"fl" \
-    "oat\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"s2_src\",\"name\":\"Slot 2 Sou" \
-    "rce\",\"type\":\"enum\",\"default\":\"None\",\"options\":[\"None\",\"ClkA\",\"ClkB\",\"S" \
-    "/H\",\"Env\"]},{\"key\":\"pitch_voice\",\"name\":\"Pitch Voice\",\"type\":\"enum\",\"d" \
-    "efault\":\"Off\",\"options\":[\"Off\",\"-12\",\"-7\",\"+7\",\"+12\"]},{\"key\":\"hiss\",\"" \
-    "name\":\"Hiss\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0},{\"key\":\"stere" \
-    "o\",\"name\":\"Filter\",\"type\":\"enum\",\"default\":\"Stereo\",\"options\":[\"Mono\"," \
-    "\"Stereo\"]},{\"key\":\"predelay\",\"name\":\"Pre-Delay\",\"type\":\"float\",\"min\":0" \
-    ",\"max\":1,\"default\":0.0},{\"key\":\"link\",\"name\":\"Link\",\"type\":\"float\",\"mi" \
-    "n\":0,\"max\":1,\"default\":0.0},{\"key\":\"sidechain\",\"name\":\"Sidechain\",\"typ" \
-    "e\":\"enum\",\"default\":\"None\",\"options\":[\"None\",\"ClkA\",\"ClkB\",\"S/H\",\"Env\"" \
-    "]},{\"key\":\"echo_type\",\"name\":\"Echo Type\",\"type\":\"enum\",\"default\":\"Drum" \
-    " Multi-Tap\",\"options\":[\"Drum Multi-Tap\",\"Chorus Analog\",\"Flag Sweep\",\"" \
-    "Studio Mod\",\"Reverse Mod\",\"Dark BBD\",\"Twin-Drum\",\"Tube Reel\",\"Multi-He" \
-    "ad Tape\",\"Hybrid Cluster\",\"Octave Reverse\",\"Tape Sketchpad\",\"Harmonic " \
-    "Reso\"]}]"
+    "\"Pend\",\"Step\",\"Stutr\"]},{\"key\":\"metre_num\",\"name\":\"Metre Numerator\",\"t" \
+    "ype\":\"int\",\"min\":1,\"max\":64,\"default\":7,\"step\":1},{\"key\":\"metre_den\",\"" \
+    "name\":\"Metre Denominator\",\"type\":\"int\",\"min\":1,\"max\":64,\"default\":8,\"s" \
+    "tep\":1},{\"key\":\"mix\",\"name\":\"Mix\",\"type\":\"float\",\"min\":0,\"max\":1,\"defa" \
+    "ult\":0.5},{\"key\":\"output\",\"name\":\"Output\",\"type\":\"float\",\"min\":0,\"max\"" \
+    ":1,\"default\":0.5},{\"key\":\"echo_fb\",\"name\":\"Echo Feedback\",\"type\":\"floa" \
+    "t\",\"min\":0,\"max\":1,\"default\":0.4},{\"key\":\"echo_tone\",\"name\":\"Echo Tone" \
+    "\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"echo_level\",\"n" \
+    "ame\":\"Echo Level\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.8},{\"key\"" \
+    ":\"reverb\",\"name\":\"Reverb\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.3" \
+    "},{\"key\":\"rev_mid\",\"name\":\"Rev Mid\",\"type\":\"float\",\"min\":0,\"max\":1,\"de" \
+    "fault\":0.5},{\"key\":\"filt_type\",\"name\":\"Filter Type\",\"type\":\"enum\",\"def" \
+    "ault\":\"SmoothLP\",\"options\":[\"SmoothLP\",\"SmoothBP\",\"SmoothHP\",\"GritLP\"," \
+    "\"GritBP\",\"GritHP\",\"GritNotch\",\"Hybrid\"]},{\"key\":\"cutoff\",\"name\":\"Cutof" \
+    "f\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.7},{\"key\":\"reso\",\"name\":" \
+    "\"Resonance\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.3},{\"key\":\"circ" \
+    "uit\",\"name\":\"Circuit\",\"type\":\"enum\",\"default\":\"Off\",\"options\":[\"Off\",\"" \
+    "Slow\",\"Fast\"]},{\"key\":\"s1_src\",\"name\":\"Slot 1 Source\",\"type\":\"enum\",\"d" \
+    "efault\":\"None\",\"options\":[\"None\",\"ClkA\",\"ClkB\",\"S/H\",\"Env\"]},{\"key\":\"s" \
+    "1_dst\",\"name\":\"Slot 1 Destination\",\"type\":\"enum\",\"default\":\"None\",\"opt" \
+    "ions\":[\"None\",\"Cutoff\",\"Reso\",\"EchoFb\",\"EchoTone\",\"EchoLevel\",\"Reverb\"" \
+    ",\"RevMid\",\"Mix\",\"Swing\",\"Output\"]},{\"key\":\"s1_amt\",\"name\":\"Slot 1 Amou" \
+    "nt\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"s2_dst\",\"nam" \
+    "e\":\"Slot 2 Destination\",\"type\":\"enum\",\"default\":\"None\",\"options\":[\"Non" \
+    "e\",\"Cutoff\",\"Reso\",\"EchoFb\",\"EchoTone\",\"EchoLevel\",\"Reverb\",\"RevMid\",\"" \
+    "Mix\",\"Swing\",\"Output\"]},{\"key\":\"s2_amt\",\"name\":\"Slot 2 Amount\",\"type\":" \
+    "\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"rev_bass\",\"name\":\"Rev B" \
+    "ass\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"rev_cross\"," \
+    "\"name\":\"Rev Cross\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"key" \
+    "\":\"rev_treble\",\"name\":\"Rev Treble\",\"type\":\"float\",\"min\":0,\"max\":1,\"def" \
+    "ault\":0.5},{\"key\":\"s2_src\",\"name\":\"Slot 2 Source\",\"type\":\"enum\",\"defau" \
+    "lt\":\"None\",\"options\":[\"None\",\"ClkA\",\"ClkB\",\"S/H\",\"Env\"]},{\"key\":\"hiss\"" \
+    ",\"name\":\"Hiss\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0},{\"key\":\"ste" \
+    "reo\",\"name\":\"Filter\",\"type\":\"enum\",\"default\":\"Stereo\",\"options\":[\"Mono" \
+    "\",\"Stereo\"]},{\"key\":\"predelay\",\"name\":\"Pre-Delay\",\"type\":\"float\",\"min\"" \
+    ":0,\"max\":1,\"default\":0.0},{\"key\":\"link\",\"name\":\"Link\",\"type\":\"float\",\"" \
+    "min\":0,\"max\":1,\"default\":0.0},{\"key\":\"sidechain\",\"name\":\"Sidechain\",\"t" \
+    "ype\":\"enum\",\"default\":\"None\",\"options\":[\"None\",\"ClkA\",\"ClkB\",\"S/H\",\"En" \
+    "v\"]},{\"key\":\"echo_type\",\"name\":\"Echo Type\",\"type\":\"enum\",\"default\":\"Dr" \
+    "um Multi-Tap\",\"options\":[\"Drum Multi-Tap\",\"Chorus Analog\",\"Flag Sweep\"" \
+    ",\"Studio Mod\",\"Reverse Mod\",\"Dark BBD\",\"Twin-Drum\",\"Tube Reel\",\"Multi-" \
+    "Head Tape\",\"Hybrid Cluster\",\"Octave Reverse\",\"Tape Sketchpad\",\"Harmoni" \
+    "c Reso\"]}]"
 
 #define GMT_UI_HIERARCHY \
     "{\"modes\":null,\"levels\":{\"Chop\":{\"label\":\"Chop\",\"knobs\":[\"echo_div\",\"ec" \
-    "ho_type\",\"pattern\",\"tape\",\"metre_num\",\"metre_den\",\"mix\",\"output\"],\"par" \
-    "ams\":[{\"key\":\"echo_div\",\"label\":\"Echo Division\",\"type\":\"enum\",\"options" \
-    "\":[\"1/16\",\"1/8\",\"3/16\",\"1/4\",\"3/8\",\"1/2\"],\"default\":\"1/8\"},{\"key\":\"ech" \
-    "o_type\",\"label\":\"Echo Type\",\"type\":\"enum\",\"options\":[\"Drum Multi-Tap\"," \
-    "\"Chorus Analog\",\"Flag Sweep\",\"Studio Mod\",\"Reverse Mod\",\"Dark BBD\",\"Tw" \
-    "in-Drum\",\"Tube Reel\",\"Multi-Head Tape\",\"Hybrid Cluster\",\"Octave Revers" \
-    "e\",\"Tape Sketchpad\",\"Harmonic Reso\"],\"default\":\"Drum Multi-Tap\"},{\"key" \
-    "\":\"pattern\",\"label\":\"Pattern\",\"type\":\"enum\",\"options\":[\"Fwd\",\"Rev\",\"Pe" \
-    "nd\",\"Step\",\"Stutr\"],\"default\":\"Fwd\"},{\"key\":\"tape\",\"label\":\"Tape\",\"typ" \
-    "e\":\"enum\",\"options\":[\"-12\",\"-7\",\"0\",\"+7\",\"+12\"],\"default\":\"0\"},{\"key\":" \
-    "\"metre_num\",\"label\":\"Metre Numerator\",\"type\":\"int\",\"min\":1,\"max\":64,\"d" \
-    "efault\":7,\"step\":1},{\"key\":\"metre_den\",\"label\":\"Metre Denominator\",\"ty" \
-    "pe\":\"int\",\"min\":1,\"max\":64,\"default\":8,\"step\":1},{\"key\":\"mix\",\"label\":" \
-    "\"Mix\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"output\",\"l" \
-    "abel\":\"Output\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5}]},\"Space\"" \
-    ":{\"label\":\"Space\",\"knobs\":[\"echo_fb\",\"echo_tone\",\"echo_level\",\"reverb\"" \
-    ",\"rev_bass\",\"rev_mid\",\"rev_cross\",\"rev_treble\"],\"params\":[{\"key\":\"echo" \
-    "_fb\",\"label\":\"Echo Feedback\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":" \
-    "0.4},{\"key\":\"echo_tone\",\"label\":\"Echo Tone\",\"type\":\"float\",\"min\":0,\"ma" \
-    "x\":1,\"default\":0.5},{\"key\":\"echo_level\",\"label\":\"Echo Level\",\"type\":\"f" \
-    "loat\",\"min\":0,\"max\":1,\"default\":0.8},{\"key\":\"reverb\",\"label\":\"Reverb\"," \
-    "\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.3},{\"key\":\"rev_bass\",\"label" \
-    "\":\"Rev Bass\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"rev" \
-    "_mid\",\"label\":\"Rev Mid\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5}," \
-    "{\"key\":\"rev_cross\",\"label\":\"Rev Cross\",\"type\":\"float\",\"min\":0,\"max\":1," \
-    "\"default\":0.5},{\"key\":\"rev_treble\",\"label\":\"Rev Treble\",\"type\":\"float\"" \
-    ",\"min\":0,\"max\":1,\"default\":0.5}]},\"Filter\":{\"label\":\"Filter\",\"knobs\":[" \
-    "\"filt_type\",\"cutoff\",\"reso\",\"link\",\"predelay\",\"hiss\",\"pitch_voice\",\"st" \
-    "ereo\"],\"params\":[{\"key\":\"filt_type\",\"label\":\"Filter Type\",\"type\":\"enum" \
-    "\",\"options\":[\"SmoothLP\",\"SmoothBP\",\"SmoothHP\",\"GritLP\",\"GritBP\",\"GritH" \
-    "P\",\"GritNotch\",\"Hybrid\"],\"default\":\"SmoothLP\"},{\"key\":\"cutoff\",\"label\"" \
-    ":\"Cutoff\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.7},{\"key\":\"reso\"," \
-    "\"label\":\"Resonance\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.3},{\"ke" \
-    "y\":\"link\",\"label\":\"Link\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0}" \
-    ",{\"key\":\"predelay\",\"label\":\"Pre-Delay\",\"type\":\"float\",\"min\":0,\"max\":1," \
-    "\"default\":0.0},{\"key\":\"hiss\",\"label\":\"Hiss\",\"type\":\"float\",\"min\":0,\"ma" \
-    "x\":1,\"default\":0},{\"key\":\"pitch_voice\",\"label\":\"Pitch Voice\",\"type\":\"e" \
-    "num\",\"options\":[\"Off\",\"-12\",\"-7\",\"+7\",\"+12\"],\"default\":\"Off\"},{\"key\":\"" \
-    "stereo\",\"label\":\"Filter\",\"type\":\"enum\",\"options\":[\"Mono\",\"Stereo\"],\"de" \
-    "fault\":\"Stereo\"}]},\"Dynamics\":{\"label\":\"Dynamics\",\"knobs\":[\"circuit\",\"" \
-    "sidechain\",\"s1_src\",\"s1_dst\",\"s1_amt\",\"s2_src\",\"s2_dst\",\"s2_amt\"],\"par" \
-    "ams\":[{\"key\":\"circuit\",\"label\":\"Circuit\",\"type\":\"enum\",\"options\":[\"Off" \
-    "\",\"Slow\",\"Fast\"],\"default\":\"Off\"},{\"key\":\"sidechain\",\"label\":\"Sidechai" \
-    "n\",\"type\":\"enum\",\"options\":[\"None\",\"ClkA\",\"ClkB\",\"S/H\",\"Env\"],\"default" \
-    "\":\"None\"},{\"key\":\"s1_src\",\"label\":\"Slot 1 Source\",\"type\":\"enum\",\"optio" \
-    "ns\":[\"None\",\"ClkA\",\"ClkB\",\"S/H\",\"Env\"],\"default\":\"None\"},{\"key\":\"s1_ds" \
-    "t\",\"label\":\"Slot 1 Destination\",\"type\":\"enum\",\"options\":[\"None\",\"Cutof" \
-    "f\",\"Reso\",\"EchoFb\",\"EchoTone\",\"EchoLevel\",\"Reverb\",\"RevMid\",\"Mix\",\"Swi" \
-    "ng\",\"Output\"],\"default\":\"None\"},{\"key\":\"s1_amt\",\"label\":\"Slot 1 Amount" \
-    "\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"s2_src\",\"label" \
-    "\":\"Slot 2 Source\",\"type\":\"enum\",\"options\":[\"None\",\"ClkA\",\"ClkB\",\"S/H\"," \
-    "\"Env\"],\"default\":\"None\"},{\"key\":\"s2_dst\",\"label\":\"Slot 2 Destination\"," \
-    "\"type\":\"enum\",\"options\":[\"None\",\"Cutoff\",\"Reso\",\"EchoFb\",\"EchoTone\",\"E" \
-    "choLevel\",\"Reverb\",\"RevMid\",\"Mix\",\"Swing\",\"Output\"],\"default\":\"None\"}," \
-    "{\"key\":\"s2_amt\",\"label\":\"Slot 2 Amount\",\"type\":\"float\",\"min\":0,\"max\":1" \
-    ",\"default\":0.0}]}}}"
+    "ho_type\",\"pattern\",\"metre_num\",\"metre_den\",\"mix\",\"output\"],\"params\":[{" \
+    "\"key\":\"echo_div\",\"label\":\"Echo Division\",\"type\":\"enum\",\"options\":[\"1/1" \
+    "6\",\"1/8\",\"3/16\",\"1/4\",\"3/8\",\"1/2\"],\"default\":\"1/8\"},{\"key\":\"echo_type\"" \
+    ",\"label\":\"Echo Type\",\"type\":\"enum\",\"options\":[\"Drum Multi-Tap\",\"Chorus" \
+    " Analog\",\"Flag Sweep\",\"Studio Mod\",\"Reverse Mod\",\"Dark BBD\",\"Twin-Drum" \
+    "\",\"Tube Reel\",\"Multi-Head Tape\",\"Hybrid Cluster\",\"Octave Reverse\",\"Tap" \
+    "e Sketchpad\",\"Harmonic Reso\"],\"default\":\"Drum Multi-Tap\"},{\"key\":\"patt" \
+    "ern\",\"label\":\"Pattern\",\"type\":\"enum\",\"options\":[\"Fwd\",\"Rev\",\"Pend\",\"St" \
+    "ep\",\"Stutr\"],\"default\":\"Fwd\"},{\"key\":\"metre_num\",\"label\":\"Metre Numera" \
+    "tor\",\"type\":\"int\",\"min\":1,\"max\":64,\"default\":7,\"step\":1},{\"key\":\"metre" \
+    "_den\",\"label\":\"Metre Denominator\",\"type\":\"int\",\"min\":1,\"max\":64,\"defau" \
+    "lt\":8,\"step\":1},{\"key\":\"mix\",\"label\":\"Mix\",\"type\":\"float\",\"min\":0,\"max" \
+    "\":1,\"default\":0.5},{\"key\":\"output\",\"label\":\"Output\",\"type\":\"float\",\"mi" \
+    "n\":0,\"max\":1,\"default\":0.5}]},\"Space\":{\"label\":\"Space\",\"knobs\":[\"echo_" \
+    "fb\",\"echo_tone\",\"echo_level\",\"reverb\",\"rev_bass\",\"rev_mid\",\"rev_cross\"" \
+    ",\"rev_treble\"],\"params\":[{\"key\":\"echo_fb\",\"label\":\"Echo Feedback\",\"typ" \
+    "e\":\"float\",\"min\":0,\"max\":1,\"default\":0.4},{\"key\":\"echo_tone\",\"label\":\"" \
+    "Echo Tone\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"echo_" \
+    "level\",\"label\":\"Echo Level\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0" \
+    ".8},{\"key\":\"reverb\",\"label\":\"Reverb\",\"type\":\"float\",\"min\":0,\"max\":1,\"d" \
+    "efault\":0.3},{\"key\":\"rev_bass\",\"label\":\"Rev Bass\",\"type\":\"float\",\"min\"" \
+    ":0,\"max\":1,\"default\":0.5},{\"key\":\"rev_mid\",\"label\":\"Rev Mid\",\"type\":\"f" \
+    "loat\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"rev_cross\",\"label\":\"Rev C" \
+    "ross\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5},{\"key\":\"rev_treble" \
+    "\",\"label\":\"Rev Treble\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5}]}" \
+    ",\"Filter\":{\"label\":\"Filter\",\"knobs\":[\"filt_type\",\"cutoff\",\"reso\",\"link" \
+    "\",\"predelay\",\"hiss\",\"stereo\"],\"params\":[{\"key\":\"filt_type\",\"label\":\"Fi" \
+    "lter Type\",\"type\":\"enum\",\"options\":[\"SmoothLP\",\"SmoothBP\",\"SmoothHP\",\"" \
+    "GritLP\",\"GritBP\",\"GritHP\",\"GritNotch\",\"Hybrid\"],\"default\":\"SmoothLP\"}," \
+    "{\"key\":\"cutoff\",\"label\":\"Cutoff\",\"type\":\"float\",\"min\":0,\"max\":1,\"defau" \
+    "lt\":0.7},{\"key\":\"reso\",\"label\":\"Resonance\",\"type\":\"float\",\"min\":0,\"max" \
+    "\":1,\"default\":0.3},{\"key\":\"link\",\"label\":\"Link\",\"type\":\"float\",\"min\":0" \
+    ",\"max\":1,\"default\":0.0},{\"key\":\"predelay\",\"label\":\"Pre-Delay\",\"type\":\"" \
+    "float\",\"min\":0,\"max\":1,\"default\":0.0},{\"key\":\"hiss\",\"label\":\"Hiss\",\"ty" \
+    "pe\":\"float\",\"min\":0,\"max\":1,\"default\":0},{\"key\":\"stereo\",\"label\":\"Filt" \
+    "er\",\"type\":\"enum\",\"options\":[\"Mono\",\"Stereo\"],\"default\":\"Stereo\"}]},\"D" \
+    "ynamics\":{\"label\":\"Dynamics\",\"knobs\":[\"circuit\",\"sidechain\",\"s1_src\",\"" \
+    "s1_dst\",\"s1_amt\",\"s2_src\",\"s2_dst\",\"s2_amt\"],\"params\":[{\"key\":\"circuit" \
+    "\",\"label\":\"Circuit\",\"type\":\"enum\",\"options\":[\"Off\",\"Slow\",\"Fast\"],\"def" \
+    "ault\":\"Off\"},{\"key\":\"sidechain\",\"label\":\"Sidechain\",\"type\":\"enum\",\"opt" \
+    "ions\":[\"None\",\"ClkA\",\"ClkB\",\"S/H\",\"Env\"],\"default\":\"None\"},{\"key\":\"s1_" \
+    "src\",\"label\":\"Slot 1 Source\",\"type\":\"enum\",\"options\":[\"None\",\"ClkA\",\"C" \
+    "lkB\",\"S/H\",\"Env\"],\"default\":\"None\"},{\"key\":\"s1_dst\",\"label\":\"Slot 1 De" \
+    "stination\",\"type\":\"enum\",\"options\":[\"None\",\"Cutoff\",\"Reso\",\"EchoFb\",\"E" \
+    "choTone\",\"EchoLevel\",\"Reverb\",\"RevMid\",\"Mix\",\"Swing\",\"Output\"],\"defaul" \
+    "t\":\"None\"},{\"key\":\"s1_amt\",\"label\":\"Slot 1 Amount\",\"type\":\"float\",\"min" \
+    "\":0,\"max\":1,\"default\":0.0},{\"key\":\"s2_src\",\"label\":\"Slot 2 Source\",\"ty" \
+    "pe\":\"enum\",\"options\":[\"None\",\"ClkA\",\"ClkB\",\"S/H\",\"Env\"],\"default\":\"Non" \
+    "e\"},{\"key\":\"s2_dst\",\"label\":\"Slot 2 Destination\",\"type\":\"enum\",\"option" \
+    "s\":[\"None\",\"Cutoff\",\"Reso\",\"EchoFb\",\"EchoTone\",\"EchoLevel\",\"Reverb\",\"R" \
+    "evMid\",\"Mix\",\"Swing\",\"Output\"],\"default\":\"None\"},{\"key\":\"s2_amt\",\"labe" \
+    "l\":\"Slot 2 Amount\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.0}]}}}"
 
 #endif

@@ -19,14 +19,6 @@ static const char *const GMT_OPTS_PATTERN[] = { "Fwd", "Rev", "Pend", "Step", "S
 #define GMT_PATTERN_STUTR 4
 #define GMT_PATTERN_COUNT 5
 
-static const char *const GMT_OPTS_TAPE[] = { "-12", "-7", "0", "+7", "+12", 0 };
-#define GMT_TAPE_12 0
-#define GMT_TAPE_7 1
-#define GMT_TAPE_0 2
-#define GMT_TAPE_7 3
-#define GMT_TAPE_12 4
-#define GMT_TAPE_COUNT 5
-
 static const char *const GMT_OPTS_FILT_TYPE[] = { "SmoothLP", "SmoothBP", "SmoothHP", "GritLP", "GritBP", "GritHP", "GritNotch", "Hybrid", 0 };
 #define GMT_FILT_TYPE_SMOOTHLP 0
 #define GMT_FILT_TYPE_SMOOTHBP 1
@@ -88,14 +80,6 @@ static const char *const GMT_OPTS_S2_SRC[] = { "None", "ClkA", "ClkB", "S/H", "E
 #define GMT_S2_SRC_ENV 4
 #define GMT_S2_SRC_COUNT 5
 
-static const char *const GMT_OPTS_PITCH_VOICE[] = { "Off", "-12", "-7", "+7", "+12", 0 };
-#define GMT_PITCH_VOICE_OFF 0
-#define GMT_PITCH_VOICE_12 1
-#define GMT_PITCH_VOICE_7 2
-#define GMT_PITCH_VOICE_7 3
-#define GMT_PITCH_VOICE_12 4
-#define GMT_PITCH_VOICE_COUNT 5
-
 static const char *const GMT_OPTS_STEREO[] = { "Mono", "Stereo", 0 };
 #define GMT_STEREO_MONO 0
 #define GMT_STEREO_STEREO 1
@@ -125,6 +109,6 @@ static const char *const GMT_OPTS_ECHO_TYPE[] = { "Drum Multi-Tap", "Chorus Anal
 #define GMT_ECHO_TYPE_HARMONIC_RESO 12
 #define GMT_ECHO_TYPE_COUNT 13
 
-static const char *const GMT_INT_KEYS[] = { "echo_div", "pattern", "tape", "metre_num", "metre_den", "filt_type", "circuit", "s1_src", "s1_dst", "s2_dst", "s2_src", "pitch_voice", "stereo", "sidechain", "echo_type", 0 };
+static const char *const GMT_INT_KEYS[] = { "echo_div", "pattern", "metre_num", "metre_den", "filt_type", "circuit", "s1_src", "s1_dst", "s2_dst", "s2_src", "stereo", "sidechain", "echo_type", 0 };
 
 #endif

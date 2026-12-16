@@ -3,7 +3,6 @@
   "echo_div",
   "echo_type",
   "pattern",
-  "tape",
   "metre_num",
   "metre_den",
   "mix",
@@ -26,7 +25,6 @@
   "link",
   "predelay",
   "hiss",
-  "pitch_voice",
   "stereo"
  ],
  "Dynamics": [

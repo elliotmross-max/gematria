@@ -48,20 +48,7 @@
           "Stutr"
         ]
       },
-      {
-        "key": "tape",
-        "name": "Tape",
-        "type": "enum",
-        "default": "0",
-        "options": [
-          "-12",
-          "-7",
-          "0",
-          "+7",
-          "+12"
-        ]
-      },
-      {
+            {
         "key": "metre_num",
         "name": "Metre Numerator",
         "type": "int",
@@ -282,20 +269,7 @@
           "Env"
         ]
       },
-      {
-        "key": "pitch_voice",
-        "name": "Pitch Voice",
-        "type": "enum",
-        "default": "Off",
-        "options": [
-          "Off",
-          "-12",
-          "-7",
-          "+7",
-          "+12"
-        ]
-      },
-      {
+            {
         "key": "hiss",
         "name": "Hiss",
         "type": "float",

@@ -166,7 +166,8 @@ static inline float gm_pit_ratio(int idx)
         case 0:  return 0.5f;        /* -12 */
         case 1:  return 0.667420f;   /* -7  */
         case 2:  return 1.498307f;   /* +7  */
-        default: return 2.0f;        /* +12 */
+        case 3:  return 2.0f;        /* +12 */
+        default: return 1.0f;        /* Off: unity, reaches nothing */
     }
 }
 
@@ -616,6 +617,7 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
 
         if (s->p_pitch_voice > 0) {         /* resampled read: transposes the repeats */
             float pr = gm_pit_ratio(s->p_pitch_voice - 1);
+            { static int once = 0; if (!once) { once = 1; fprintf(stderr, "PITCHVOICE p=%d pr=%.6f rd_l=%.3f\n", s->p_pitch_voice, pr, s->echo_rd_l); } }
             /* Offset is measured against echo_w, which already advances one
              * per sample, so it must advance by (pr - 1). The old -= pr
              * gave an absolute advance of 1 - pr: right only at pr 0.5. */
