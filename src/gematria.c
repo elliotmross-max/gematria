@@ -1174,7 +1174,10 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
         if (base_smp < 64u) base_smp = 64u;
         if (base_smp > GM_RING_LEN - 2u) base_smp = GM_RING_LEN - 2u;
 
-        float fb = s->eff_echo_fb;   /* s->fb was never set: the ring return was silent */
+        /* s->fb was never set, so the ring return was silent. Capped the way
+         * gm_echo caps its own feedback: uncapped, the loop sustains itself. */
+        float fb = s->eff_echo_fb;
+        if (fb > 0.72f) fb = 0.72f;
 
         for (n = 0; n < frames; n++) {
             float inL = fl[n], inR = fr[n];
@@ -1214,6 +1217,7 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
                 if (s->rd_gain[i] <= 0.0f) continue;
                 unsigned rp = s->rd[i]; s->rd[i] = (rp + 1u) & GM_RING_MASK;
                 unsigned rq = s->rd_prev[i];
+                s->rd_prev[i] = (rq + 1u) & GM_RING_MASK;
                 /* the pitch table, actually applied via a delay-length scale */
                 float pg = s->rd_gain[i] * gm_pit_ratio(s->rd_pit[i]);
                 pg = gm_clampf(pg, -1.0f, 1.0f);
@@ -1230,6 +1234,7 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
 
             if (s->rd_xf > 0.0f) {
                 s->rd_xf -= 1.0f / (0.006f * s->sr);   /* ~6 ms, as gm_echo uses */
+                if (s->rd_xf < 0.0f) s->rd_xf = 0.0f;
                 if (s->rd_xf <= 0.0f) {
                     s->rd_xf = 0.0f;
                     for (i = 0; i < 4; i++) s->rd_prev[i] = s->rd[i];
