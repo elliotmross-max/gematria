@@ -1,1 +1,61 @@
 == COMMIT pending echo work
+committed
+
+== TEST CONSTANTS (render length vs block size)
+26:#define SR 44100
+27:#define BLK 128
+28:#define NA 16384                 /* analysis window */
+
+== SHORT BLOCK: fixed sizes in engine/wrapper
+src/gematria.c:34:#define GM_MAX_FRAMES  128
+src/gematria.c:1005:    float tmp_l[GM_MAX_FRAMES], tmp_r[GM_MAX_FRAMES];
+src/gematria.c:1017:            for (n = 0; n < frames; n++) { tmp_l[n] = l[n]; tmp_r[n] = r[n]; }
+src/gematria.c:1021:                l[n] = 0.5f * (l[n] + tmp_l[n]);
+
+== 6.1 LEAK: free() in destroy vs allocations
+frees in gematria_destroy: 4
+src/gematria.c:5
+src/gematria_reverb.c:2
+
+== 6.2 TEMPO
+70:static double g_host_bpm  = 120.0;
+123:    gematria_set_host_tempo(inst->engine, g_host_bpm);
+272:    /* Host tempo. get_bpm() falls back through MIDI clock -> set tempo ->
+276:    if (host && host->get_bpm) {
+277:        float bpm = host->get_bpm();
+278:        if (bpm >= 20.0f && bpm <= 400.0f) g_host_bpm = (double)bpm;
+
+== 6.3 PARAMS (uses=1 means setter only, no DSP)
+swing        uses=2
+predelay     uses=5
+width        uses=2
+filt_type    uses=5
+order        uses=4
+shape        uses=5
+sweep_depth  uses=0
+link         uses=5
+dyn_sens     uses=5
+makeup       uses=1
+
+== 6.7 LEGACY
+KL_/HW_/gm_reloop refs: 14
+ls: src/gematria_state.h: No such file or directory
+
+== 8 REPO FILES
+MISSING  LICENSE
+MISSING  .github/workflows
+MISSING  scripts/install.sh
+MISSING  help.json
+MISSING  vendor/schwung/audio_fx_api_v2.h
+module.json bytes (limit 8192):     7469
+"description": "Three machines on one fixed grid, with a two-character filter, a clocked echo and reverb, and a switchable compressor."
+
+== GATES
+build errors/warnings: 0
+                                         max step  2201 LSB, steps>1500: 1
+                                         max step  2182 LSB, steps>1500: 1
+                                         max step  2165 LSB, steps>1500: 1
+                                         max step  2138 LSB, steps>1500: 1
+                                         max step  2125 LSB, steps>1500: 1
+ M audit.txt
+== done
