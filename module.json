@@ -3,7 +3,7 @@
   "name": "Gematria",
   "abbrev": "GMT",
   "version": "0.5.0",
-  "description": "Three machines on one fixed grid, with a two-character filter, a clocked echo and reverb, and a switchable compressor.",
+  "description": "Clocked echo, reverb, filter and compressor with a two-slot mod matrix, locked to host tempo.",
   "author": "Moongriffin",
   "license": "MIT",
   "dsp": "gematria.so",
