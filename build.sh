@@ -10,7 +10,7 @@ docker run --rm -v "$PWD":/w -w /w "$IMAGE" bash -lc '
   aarch64-linux-gnu-gcc -Ofast -shared -fPIC -march=armv8-a -mtune=cortex-a72 \
       -fomit-frame-pointer -fno-stack-protector -DNDEBUG -fvisibility=hidden \
       -I vendor/schwung -I src -o build/pack/gematria.so \
-      src/schwung_gematria.c src/gematria.c -lm
+      src/schwung_gematria.c src/gematria.c src/gematria_reverb.c -lm
   aarch64-linux-gnu-strip --strip-unneeded build/pack/gematria.so
   echo "--- exported symbols ---"
   aarch64-linux-gnu-nm -D --defined-only build/pack/gematria.so | awk "{print \$3}"
@@ -22,6 +22,5 @@ docker run --rm -v "$PWD":/w -w /w "$IMAGE" bash -lc '
 rm -rf dist/gematria dist/gematria-module.tar.gz
 mkdir -p dist/gematria
 cp build/pack/* dist/gematria/
-# ui.js withheld until ui_chain.js exists (Phase 8)
 (cd dist && tar --no-mac-metadata -czf gematria-module.tar.gz gematria/)
 echo "packaged"; ls -la dist/gematria

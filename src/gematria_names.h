@@ -27,14 +27,6 @@ static const char *const GMT_OPTS_TAPE[] = { "-12", "-7", "0", "+7", "+12", 0 };
 #define GMT_TAPE_12 4
 #define GMT_TAPE_COUNT 5
 
-static const char *const GMT_OPTS_DECODER[] = { "Clean", "Warm", "Worn", "Buried", "Lost", 0 };
-#define GMT_DECODER_CLEAN 0
-#define GMT_DECODER_WARM 1
-#define GMT_DECODER_WORN 2
-#define GMT_DECODER_BURIED 3
-#define GMT_DECODER_LOST 4
-#define GMT_DECODER_COUNT 5
-
 static const char *const GMT_OPTS_FILT_TYPE[] = { "SmoothLP", "SmoothBP", "SmoothHP", "GritLP", "GritBP", "GritHP", "GritNotch", "Hybrid", 0 };
 #define GMT_FILT_TYPE_SMOOTHLP 0
 #define GMT_FILT_TYPE_SMOOTHBP 1
@@ -46,26 +38,11 @@ static const char *const GMT_OPTS_FILT_TYPE[] = { "SmoothLP", "SmoothBP", "Smoot
 #define GMT_FILT_TYPE_HYBRID 7
 #define GMT_FILT_TYPE_COUNT 8
 
-static const char *const GMT_OPTS_ORDER[] = { "Pre", "Post", 0 };
-#define GMT_ORDER_PRE 0
-#define GMT_ORDER_POST 1
-#define GMT_ORDER_COUNT 2
-
-static const char *const GMT_OPTS_SHAPE[] = { "Sine", "Tri", "Square", 0 };
-#define GMT_SHAPE_SINE 0
-#define GMT_SHAPE_TRI 1
-#define GMT_SHAPE_SQUARE 2
-#define GMT_SHAPE_COUNT 3
-
-static const char *const GMT_OPTS_CIRCUIT[] = { "Off", "Clean", "Tube", "FET", "VCA", "Optical", "Diode", 0 };
+static const char *const GMT_OPTS_CIRCUIT[] = { "Off", "Slow", "Fast", 0 };
 #define GMT_CIRCUIT_OFF 0
-#define GMT_CIRCUIT_CLEAN 1
-#define GMT_CIRCUIT_TUBE 2
-#define GMT_CIRCUIT_FET 3
-#define GMT_CIRCUIT_VCA 4
-#define GMT_CIRCUIT_OPTICAL 5
-#define GMT_CIRCUIT_DIODE 6
-#define GMT_CIRCUIT_COUNT 7
+#define GMT_CIRCUIT_SLOW 1
+#define GMT_CIRCUIT_FAST 2
+#define GMT_CIRCUIT_COUNT 3
 
 static const char *const GMT_OPTS_S1_SRC[] = { "None", "ClkA", "ClkB", "S/H", "Env", 0 };
 #define GMT_S1_SRC_NONE 0
@@ -75,28 +52,63 @@ static const char *const GMT_OPTS_S1_SRC[] = { "None", "ClkA", "ClkB", "S/H", "E
 #define GMT_S1_SRC_ENV 4
 #define GMT_S1_SRC_COUNT 5
 
-static const char *const GMT_OPTS_S1_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "Tone", "Reverb", "Mix", "Swing", 0 };
+static const char *const GMT_OPTS_S1_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "EchoTone", "EchoLevel", "Reverb", "RevMid", "Mix", "Swing", "Output", 0 };
 #define GMT_S1_DST_NONE 0
 #define GMT_S1_DST_CUTOFF 1
 #define GMT_S1_DST_RESO 2
 #define GMT_S1_DST_ECHOFB 3
-#define GMT_S1_DST_TONE 4
-#define GMT_S1_DST_REVERB 5
-#define GMT_S1_DST_MIX 6
-#define GMT_S1_DST_SWING 7
-#define GMT_S1_DST_COUNT 8
+#define GMT_S1_DST_ECHOTONE 4
+#define GMT_S1_DST_ECHOLEVEL 5
+#define GMT_S1_DST_REVERB 6
+#define GMT_S1_DST_REVMID 7
+#define GMT_S1_DST_MIX 8
+#define GMT_S1_DST_SWING 9
+#define GMT_S1_DST_OUTPUT 10
+#define GMT_S1_DST_COUNT 11
 
-static const char *const GMT_OPTS_S2_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "Tone", "Reverb", "Mix", "Swing", 0 };
+static const char *const GMT_OPTS_S2_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "EchoTone", "EchoLevel", "Reverb", "RevMid", "Mix", "Swing", "Output", 0 };
 #define GMT_S2_DST_NONE 0
 #define GMT_S2_DST_CUTOFF 1
 #define GMT_S2_DST_RESO 2
 #define GMT_S2_DST_ECHOFB 3
-#define GMT_S2_DST_TONE 4
-#define GMT_S2_DST_REVERB 5
-#define GMT_S2_DST_MIX 6
-#define GMT_S2_DST_SWING 7
-#define GMT_S2_DST_COUNT 8
+#define GMT_S2_DST_ECHOTONE 4
+#define GMT_S2_DST_ECHOLEVEL 5
+#define GMT_S2_DST_REVERB 6
+#define GMT_S2_DST_REVMID 7
+#define GMT_S2_DST_MIX 8
+#define GMT_S2_DST_SWING 9
+#define GMT_S2_DST_OUTPUT 10
+#define GMT_S2_DST_COUNT 11
 
-static const char *const GMT_INT_KEYS[] = { "echo_div", "pattern", "tape", "metre_num", "metre_den", "decoder", "filt_type", "order", "shape", "circuit", "s1_src", "s1_dst", "s2_dst", 0 };
+static const char *const GMT_OPTS_S2_SRC[] = { "None", "ClkA", "ClkB", "S/H", "Env", 0 };
+#define GMT_S2_SRC_NONE 0
+#define GMT_S2_SRC_CLKA 1
+#define GMT_S2_SRC_CLKB 2
+#define GMT_S2_SRC_S_H 3
+#define GMT_S2_SRC_ENV 4
+#define GMT_S2_SRC_COUNT 5
+
+static const char *const GMT_OPTS_PITCH_VOICE[] = { "Off", "-12", "-7", "+7", "+12", 0 };
+#define GMT_PITCH_VOICE_OFF 0
+#define GMT_PITCH_VOICE_12 1
+#define GMT_PITCH_VOICE_7 2
+#define GMT_PITCH_VOICE_7 3
+#define GMT_PITCH_VOICE_12 4
+#define GMT_PITCH_VOICE_COUNT 5
+
+static const char *const GMT_OPTS_SIDECHAIN[] = { "None", "ClkA", "ClkB", "S/H", "Env", 0 };
+#define GMT_SIDECHAIN_NONE 0
+#define GMT_SIDECHAIN_CLKA 1
+#define GMT_SIDECHAIN_CLKB 2
+#define GMT_SIDECHAIN_S_H 3
+#define GMT_SIDECHAIN_ENV 4
+#define GMT_SIDECHAIN_COUNT 5
+
+static const char *const GMT_OPTS_ORDER[] = { "Pre", "Post", 0 };
+#define GMT_ORDER_PRE 0
+#define GMT_ORDER_POST 1
+#define GMT_ORDER_COUNT 2
+
+static const char *const GMT_INT_KEYS[] = { "echo_div", "pattern", "tape", "metre_num", "metre_den", "filt_type", "circuit", "s1_src", "s1_dst", "s2_dst", "s2_src", "pitch_voice", "sidechain", "order", 0 };
 
 #endif

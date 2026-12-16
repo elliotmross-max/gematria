@@ -134,6 +134,16 @@ static void analyse(const char *label, const int16_t *buf, int frames, double fu
 static const char *ALLZERO_FLOATS[] = { "swing","echo_fb","echo_tone","echo_level","reverb","reverb_decay",
     "predelay","width","cutoff","reso","sweep_depth","link","dyn_sens","dynamics","makeup","s1_amt","s2_amt", NULL };
 
+static double level_of(const int16_t *buf, int frames)
+{
+    double ss = 0;
+    for (int i = 0; i < frames; i++) {
+        double v = buf[i * 2] / 32768.0;
+        ss += v * v;
+    }
+    return sqrt(ss / frames);
+}
+
 int main(int argc, char **argv)
 {
     const char *so = argc > 1 ? argv[1] : "./gematria.so";
@@ -170,6 +180,49 @@ int main(int argc, char **argv)
         int16_t *o = render(i, 1, T);
         char lab[64]; snprintf(lab, sizeof lab, "zeros, mix %g", mixes[m]);
         analyse(lab, o, T, 440); free(o); api->destroy_instance(i);
+    }
+
+    /* == 5. EVERY KEY, low vs high: which controls actually change the output */
+    {
+        static const char *FKEYS[] = {
+            "echo_fb","echo_tone","echo_level","reverb","rev_bass","rev_mid",
+            "rev_cross","rev_treble","predelay","hiss","cutoff","reso",
+            "link","sweep_depth","mix","output","s1_amt","s2_amt", 0 };
+        static const char *IKEYS[] = {
+            "echo_div","pattern","tape","metre_num","metre_den","decoder",
+            "filt_type","shape","circuit","pitch_voice","s1_src","s1_dst",
+            "s2_src","s2_dst", 0 };
+        int k;
+
+        puts("\n== 5. PARAMETER SWEEP: each key low then high, output must differ");
+        for (k = 0; FKEYS[k]; k++) {
+            void *i = api->create_instance(".", "{}");
+            api->set_param(i, "mix", "0.6");
+            api->set_param(i, "reverb", "0.5");
+            api->set_param(i, "echo_level", "0.6");
+            int16_t *lo = render(i, 1, NA);
+            double rlo = level_of(lo, NA);
+            api->set_param(i, FKEYS[k], "1.0");
+            int16_t *hi = render(i, 1, NA);
+            double rhi = level_of(hi, NA);
+            printf("  %-14s low %.4f  high %.4f  %s\n", FKEYS[k], rlo, rhi,
+                   (fabs(rlo - rhi) < 1e-4) ? "<-- DEAD" : "ok");
+            free(lo); free(hi);
+            api->destroy_instance(i);
+        }
+        for (k = 0; IKEYS[k]; k++) {
+            void *i = api->create_instance(".", "{}");
+            api->set_param(i, "mix", "0.6");
+            int16_t *lo = render(i, 1, NA);
+            double rlo = level_of(lo, NA);
+            api->set_param(i, IKEYS[k], "3");
+            int16_t *hi = render(i, 1, NA);
+            double rhi = level_of(hi, NA);
+            printf("  %-14s idx0 %.4f  idx3 %.4f  %s\n", IKEYS[k], rlo, rhi,
+                   (fabs(rlo - rhi) < 1e-4) ? "<-- DEAD" : "ok");
+            free(lo); free(hi);
+            api->destroy_instance(i);
+        }
     }
 
     puts("\n== 4. STAGE ISOLATION at mix 0.5, sine 440: baseline is all amounts zero, then ONE stage on");

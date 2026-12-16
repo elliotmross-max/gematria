@@ -11,6 +11,7 @@
  */
 
 #include "gematria.h"
+#include "gematria_reverb.h"
 
 #include <math.h>
 #include <stdio.h>    /* snprintf, for the get_param string writes */
@@ -31,6 +32,7 @@
 #define GM_MAKEUP      1.15f
 #define GM_NUM_SEL     3
 #define GM_MAX_FRAMES  128
+#define GM_ECHO_TYPES 13
 
 /* Steps per bar for the five metres: 4/4, 5/8, 7/8, 9/8, 11/8. The authorised
  * transposition positions live in gm_pit_ratio() as ratios, which is what the
@@ -95,9 +97,8 @@ struct gematria_state_t {
 
     float gl_ic1_l, gl_ic2_l, gl_ic1_r, gl_ic2_r;
 
-    float bp_ic1_l[3], bp_ic2_l[3];
-    float bp_ic1_r[3], bp_ic2_r[3];
-    float bp_rot[3];
+    float bp_ic1_l, bp_ic2_l, bp_ic1_r, bp_ic2_r;   /* Grit SVF, both channels */
+    float gr_ic1_l, gr_ic2_l, gr_ic1_r, gr_ic2_r;   /* Grit SVF, both channels */
 
     /* Echo: a real feedback line, clocked. */
     float *echo_l, *echo_r;
@@ -105,20 +106,18 @@ struct gematria_state_t {
     float echo_fb, echo_mix, echo_damp_l, echo_damp_r;
     unsigned echo_step, echo_idx;
     unsigned echo_off_cur, echo_off_prev;   /* read offsets, crossfaded on change */
+    unsigned echo_off2_cur;                 /* secondary tap distance */
+    double   echo_rd_l, echo_rd_r;          /* fractional read, Pitch Voice */
+    float    tap2_gain;
+    float    hiss_state;                    /* tape noise */
     float    echo_xf;
 
     /* Reverb: six damped combs into three allpass diffusers. */
-    float *comb_l[6], *comb_r[6];
-    unsigned comb_len[6], comb_i[6];
-    float comb_lp_l[6], comb_lp_r[6];
-    float *ap_l[3], *ap_r[3];
-    unsigned ap_len[3], ap_i[3];
-    float rv_fb, rv_damp, rv_mix;
+    gm_rev_t *rev;                       /* CXM-style reverb (gematria_reverb.c) */
+    float p_rev_bass, p_rev_cross, p_rev_treble;
+    float rv_wet_prev;
 
     /* Sync: one LFO and one stepped source, on the clock. */
-    float sync_phase;
-    float sync_val, sync_last;
-    unsigned sync_div;
 
     float k_phL, k_phR, k_lfL, k_lfR;      /* Klang */
     float h_y1l, h_y2l, h_y1r, h_y2r;      /* Howl  */
@@ -129,9 +128,12 @@ struct gematria_state_t {
     float p_echo_fb, p_echo_tone, p_echo_level;
     float p_reverb, p_reverb_decay, p_predelay, p_width;
     float p_cutoff, p_reso, p_sweep, p_link, p_dyn_sens;
+    int   p_pitch_voice;
+    float p_hiss;
     float p_swing, p_mix, p_output, p_dynamics, p_makeup, p_s1_amt, p_s2_amt;
-    int   p_s1_src, p_s1_dst, p_s2_dst;
+    int   p_s1_src, p_s1_dst, p_s2_src, p_s2_dst;
     int   p_echo_div, p_pattern, p_tape, p_decoder, p_filt_type, p_order;
+    int   p_echo_type;
     float eff_echo_fb, eff_echo_tone, eff_echo_level;
     float eff_reverb, eff_reverb_decay, eff_cutoff, eff_reso, eff_mix, eff_swing;
     float host_bpm;      /* set from the host, not a knob */
@@ -140,7 +142,8 @@ struct gematria_state_t {
     /* Compressor: Clean's two-stage model. Stage one sweeps
      * compress -> limit -> sag; stage two is a fixed limiter behind it. */
     float c_env, c_gr, c_det;
-    int   p_circuit;      /* 0 Off 1 Clean 2 Tube 3 FET 4 VCA 5 Optical 6 Diode */
+    int   p_circuit;      /* 0 Off, 1 Slow, 2 Fast */
+    int   p_sidechain;    /* 0 Off, else a GM_SRC_* index */
     float clk_a, clk_b, sh_val, sh_slewed, env_val;
     float clk_a_ph, clk_b_ph;
     unsigned sh_seed;
@@ -172,8 +175,6 @@ static inline unsigned gm_rand(unsigned *s)
     x ^= x << 13; x ^= x >> 17; x ^= x << 5;
     *s = x; return x;
 }
-static inline float gm_randf(unsigned *s)
-{ return (float)(gm_rand(s) >> 8) * (1.0f / 16777216.0f); }
 
 /* THE ONLY PITCH AUTHORITY. Index 0..3: -12, +12, -7, +7. */
 static inline float gm_pit_ratio(int idx)
@@ -204,10 +205,10 @@ static void gm_recompute(gematria_state_t *s)
     s->eff_cutoff       = gm_clampf(s->p_cutoff       + s->add_cutoff,     0.0f, 1.0f);
     s->eff_reso         = gm_clampf(s->p_reso         + s->add_reso,       0.0f, 1.0f);
     s->eff_mix          = gm_clampf(s->p_mix          + s->add_mix,        0.0f, 1.0f);
-    s->eff_swing        = gm_clampf(s->p_swing        + s->add_swing,      0.0f, 1.0f);
+    s->eff_swing        = gm_clampf(s->p_swing + s->add_swing, 0.0f, 1.0f);
 
     m = s->eff_mix;
-    s->wet = m * m * (3.0f - 2.0f * m);
+    s->wet = m;
     s->dry = 1.0f - s->wet;
 
     s->decoder = s->p_decoder;
@@ -248,23 +249,10 @@ gematria_state_t *gematria_create(double sample_rate)
     /* Reverb: classic comb and allpass lengths, scaled to the sample rate.
      * These are the Freeverb tunings. */
     {
-        static const unsigned comb_at_44k[6] = {1116,1188,1277,1356,1422,1491};
-        static const unsigned ap_at_44k[3]   = {556,441,341};
-        float scale = s->sr / 44100.0f;
-        for (i = 0; i < 6; i++) {
-            unsigned n = (unsigned)((float)comb_at_44k[i] * scale);
-            if (n < 8u) n = 8u;
-            s->comb_len[i] = n;
-            s->comb_l[i] = (float *)calloc(n, sizeof(float));
-            s->comb_r[i] = (float *)calloc(n, sizeof(float));
-        }
-        for (i = 0; i < 3; i++) {
-            unsigned n = (unsigned)((float)ap_at_44k[i] * scale);
-            if (n < 8u) n = 8u;
-            s->ap_len[i] = n;
-            s->ap_l[i] = (float *)calloc(n, sizeof(float));
-            s->ap_r[i] = (float *)calloc(n, sizeof(float));
-        }
+    s->rev = gm_rev_create(s->sr);
+    if (!s->rev) { free(s); return NULL; }
+    s->p_rev_bass = 0.5f; s->p_rev_cross = 0.5f; s->p_rev_treble = 0.5f;
+
     }
 
     if (!s->echo_l || !s->echo_r) {
@@ -272,10 +260,6 @@ gematria_state_t *gematria_create(double sample_rate)
         free(s->ring_l); free(s->ring_r); free(s);
         return NULL;
     }
-    for (i = 0; i < 6; i++)
-        if (!s->comb_l[i] || !s->comb_r[i]) { free(s); return NULL; }
-    for (i = 0; i < 3; i++)
-        if (!s->ap_l[i] || !s->ap_r[i]) { free(s); return NULL; }
 
     for (i = 0; i < 4; i++) { s->rd_pit[i] = 1; }
     s->seq_seed = 0x9E3779B9u;
@@ -283,20 +267,20 @@ gematria_state_t *gematria_create(double sample_rate)
     s->metre_num = 7;    /* 7/8 by default */
     s->metre_den = 8;
     s->decoder = 1;
-    s->p_mix = 0.5f;      s->p_output = 0.7f;
-    s->p_echo_div = 1;    s->p_pattern = 0;  s->p_tape = 2;  s->p_decoder = 0;
+    s->p_mix = 0.5f;      s->p_output = 0.5f;
+    s->p_echo_div = 1;    s->p_echo_type = 0;    s->p_pattern = 0;  s->p_tape = 2;  s->p_decoder = 0;
     s->p_echo_fb = 0.4f;  s->p_echo_tone = 0.5f; s->p_echo_level = 0.8f;
     s->p_reverb = 0.3f;   s->p_reverb_decay = 0.5f;
-    s->p_predelay = 0.0f; s->p_width = 0.5f;  s->p_swing = 0.0f;
-    s->p_cutoff = 0.7f;   s->p_reso = 0.3f;
+    s->p_predelay = 0.0f; s->p_width = 0.5f;    s->p_cutoff = 0.7f;   s->p_reso = 0.3f;
     s->p_sweep = 0.0f;    s->p_link = 0.0f;   s->p_dyn_sens = 0.0f;
-    s->p_filt_type = 0;   s->p_order = 1;
-    s->p_circuit = 0;     s->p_dynamics = 0.0f; s->p_makeup = 0.5f;
-    s->p_s1_src = 0; s->p_s1_dst = 0; s->p_s1_amt = 0.0f;
-    s->p_s2_dst = 0; s->p_s2_amt = 0.0f;
+    s->p_filt_type = 0;    s->p_pitch_voice = 0; s->p_hiss = 0.0f;
+    s->echo_rd_l = 0.0;   s->echo_rd_r = 0.0;  s->hiss_state = 12345.0f;
+    s->p_circuit = 0;
+    s->p_sidechain = 0;     s->p_dynamics = 0.0f;    s->p_s1_src = 0; s->p_s1_dst = 0; s->p_s1_amt = 0.0f;
+    s->p_s2_src = 0; s->p_s2_dst = 0; s->p_s2_amt = 0.0f;
     s->p_mix   = 0.50f;
     s->host_bpm = 120.0f;      /* replaced by the host's tempo on load */
-    s->p_output = 0.70f;
+    s->p_output = 0.5f;
 
     gm_recompute(s);
     return s;
@@ -305,6 +289,8 @@ gematria_state_t *gematria_create(double sample_rate)
 void gematria_destroy(gematria_state_t *s)
 {
     if (!s) return;
+    gm_rev_destroy(s->rev);
+    free(s->echo_l); free(s->echo_r);        /* the leak the handoff listed */
     free(s->ring_l);
     free(s->ring_r);
     free(s);
@@ -314,17 +300,17 @@ void gematria_reset(gematria_state_t *s)
 {
     int i;
     if (!s) return;
+    gm_rev_reset(s->rev); s->rv_wet_prev = 0.0f;
     if (s->ring_l) memset(s->ring_l, 0, GM_RING_LEN * sizeof(float));
     if (s->ring_r) memset(s->ring_r, 0, GM_RING_LEN * sizeof(float));
     s->wpos = 0; s->clk_phase = 0.0f; s->step = 0; s->bar_step = 0;
     s->gl_ic1_l = s->gl_ic2_l = s->gl_ic1_r = s->gl_ic2_r = 0.0f;
-    s->echo_w = 0; s->sync_phase = 0.0f; s->sync_val = 0.0f;
+    s->echo_w = 0;
     if (s->echo_l) memset(s->echo_l, 0, s->echo_len * sizeof(float));
     if (s->echo_r) memset(s->echo_r, 0, s->echo_len * sizeof(float));
     for (i = 0; i < 4; i++) { s->rd[i] = 0; s->rd_gain[i] = 0.0f; s->rd_pit[i] = 1; }
     for (i = 0; i < 3; i++) {
-        s->bp_ic1_l[i] = s->bp_ic2_l[i] = 0.0f;
-        s->bp_ic1_r[i] = s->bp_ic2_r[i] = 0.0f;
+        s->bp_ic1_l = s->bp_ic2_l = s->bp_ic1_r = s->bp_ic2_r = 0.0f;
     }
     gm_recompute(s);
 }
@@ -341,14 +327,16 @@ void gematria_set_float(gematria_state_t *s, const char *key, float v)
     v = gm_clampf(v, 0.0f, 1.0f);
 
     if      (!strcmp(key, "mix"))   s->p_mix   = v;
-    else if (!strcmp(key, "swing")) s->p_swing = v;
     else if (!strcmp(key, "echo_fb"))      s->p_echo_fb      = v;
     else if (!strcmp(key, "echo_tone"))    s->p_echo_tone    = v;
     else if (!strcmp(key, "echo_level"))   s->p_echo_level   = v;
     else if (!strcmp(key, "reverb"))       s->p_reverb       = v;
-    else if (!strcmp(key, "reverb_decay")) s->p_reverb_decay = v;
+    else if (!strcmp(key, "reverb_decay") || !strcmp(key, "rev_mid")) s->p_reverb_decay = v;
+    else if (!strcmp(key, "rev_bass"))   s->p_rev_bass   = v;
+    else if (!strcmp(key, "rev_cross"))  s->p_rev_cross  = v;
+    else if (!strcmp(key, "rev_treble")) s->p_rev_treble = v;
     else if (!strcmp(key, "predelay"))     s->p_predelay     = v;
-    else if (!strcmp(key, "width"))        s->p_width        = v;
+    else if (!strcmp(key, "hiss"))         s->p_hiss         = v;
     else if (!strcmp(key, "cutoff"))       s->p_cutoff       = v;
     else if (!strcmp(key, "reso"))         s->p_reso         = v;
     else if (!strcmp(key, "sweep_depth"))  s->p_sweep        = v;
@@ -358,9 +346,7 @@ void gematria_set_float(gematria_state_t *s, const char *key, float v)
     else if (!strcmp(key, "s1_amt"))       s->p_s1_amt       = v;
     else if (!strcmp(key, "s2_amt"))       s->p_s2_amt       = v;
     else if (!strcmp(key, "dynamics")) s->p_dynamics = v;
-    else if (!strcmp(key, "makeup"))   s->p_makeup   = v;
     else if (!strncmp(key, "slot", 4) && strstr(key, "_amt")) {
-        int i = key[4] - '1';
         s->p_s1_amt = v;
     }
     else return;
@@ -374,9 +360,6 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
 
     /* Manifest destination order (None Cutoff Reso EchoFb Tone Reverb Mix Swing)
      * is not the engine's GM_DST_* order, so it is remapped here. */
-    static const int dst_map[8] = { GM_DST_NONE, GM_DST_CUTOFF, GM_DST_RESO,
-        GM_DST_ECHO_FB, GM_DST_ECHO_TONE, GM_DST_REVERB, GM_DST_MIX, GM_DST_SWING };
-
     if (!strcmp(key, "decoder")) {
         s->p_decoder = (int)gm_clampf((float)v, 0.0f, 4.0f);
     } else if (!strcmp(key, "echo_div")) {
@@ -385,10 +368,13 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
         s->p_tape = (int)gm_clampf((float)v, 0.0f, 4.0f);
     } else if (!strcmp(key, "circuit")) {
         s->p_circuit = (int)gm_clampf((float)v, 0.0f, 6.0f);
+    } else if (!strcmp(key, "sidechain")) {
+        s->p_sidechain = (int)gm_clampf((float)v, 0.0f, (float)(GM_SRC_COUNT - 1));
+    } else if (!strcmp(key, "pitch_voice")) {
+        s->p_pitch_voice = (int)gm_clampf((float)v, 0.0f, 5.0f);
     } else if (!strcmp(key, "filt_type")) {
         s->p_filt_type = (int)gm_clampf((float)v, 0.0f, 7.0f);
     } else if (!strcmp(key, "order")) {
-        s->p_order = (int)gm_clampf((float)v, 0.0f, 1.0f);
     } else if (!strcmp(key, "metre_num")) {
         s->metre_num = (int)gm_clampf((float)v, 1.0f, 64.0f);
     } else if (!strcmp(key, "metre_den")) {
@@ -397,6 +383,8 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
         if (v < 0) v = 0;
         if (v > 2) v = 2;
         s->p_shape = v;
+    } else if (!strcmp(key, "echo_type")) {
+        s->p_echo_type = (int)gm_clampf((float)v, 0.0f, (float)(GM_ECHO_TYPES - 1));
     } else if (!strcmp(key, "pattern")) {
         if (v < 0) v = 0;
         if (v > 4) v = 4;
@@ -411,11 +399,15 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
     } else if (!strcmp(key, "s1_dst")) {
         if (v < 0) v = 0;
         if (v > 7) v = 7;
-        s->p_s1_dst = dst_map[v];
+        s->p_s1_dst = (v >= 0 && v < GM_DST_COUNT) ? v : GM_DST_NONE;
+    } else if (!strcmp(key, "s2_src")) {
+        if (v < 0) v = 0;
+        if (v > GM_SRC_COUNT - 1) v = GM_SRC_COUNT - 1;
+        s->p_s2_src = v;
     } else if (!strcmp(key, "s2_dst")) {
         if (v < 0) v = 0;
         if (v > 7) v = 7;
-        s->p_s2_dst = dst_map[v];
+        s->p_s2_dst = (v >= 0 && v < GM_DST_COUNT) ? v : GM_DST_NONE;
     } else {
         return;
     }
@@ -430,19 +422,21 @@ int gematria_write_float(gematria_state_t *s, const char *key,
     else if (!strcmp(key, "echo_tone"))    return snprintf(buf, (size_t)buf_len, "%.4f", s->p_echo_tone);
     else if (!strcmp(key, "echo_level"))   return snprintf(buf, (size_t)buf_len, "%.4f", s->p_echo_level);
     else if (!strcmp(key, "reverb"))       return snprintf(buf, (size_t)buf_len, "%.4f", s->p_reverb);
-    else if (!strcmp(key, "reverb_decay")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_reverb_decay);
+    else if (!strcmp(key, "reverb_decay") || !strcmp(key, "rev_mid"))
+        return snprintf(buf, (size_t)buf_len, "%.4f", s->p_reverb_decay);
+    else if (!strcmp(key, "rev_bass"))   return snprintf(buf, (size_t)buf_len, "%.4f", s->p_rev_bass);
+    else if (!strcmp(key, "rev_cross"))  return snprintf(buf, (size_t)buf_len, "%.4f", s->p_rev_cross);
+    else if (!strcmp(key, "rev_treble")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_rev_treble);
     else if (!strcmp(key, "predelay"))     return snprintf(buf, (size_t)buf_len, "%.4f", s->p_predelay);
-    else if (!strcmp(key, "width"))        return snprintf(buf, (size_t)buf_len, "%.4f", s->p_width);
+    else if (!strcmp(key, "hiss"))         return snprintf(buf, (size_t)buf_len, "%.4f", s->p_hiss);
     else if (!strcmp(key, "cutoff"))       return snprintf(buf, (size_t)buf_len, "%.4f", s->p_cutoff);
     else if (!strcmp(key, "reso"))         return snprintf(buf, (size_t)buf_len, "%.4f", s->p_reso);
     else if (!strcmp(key, "sweep_depth"))  return snprintf(buf, (size_t)buf_len, "%.4f", s->p_sweep);
     else if (!strcmp(key, "link"))         return snprintf(buf, (size_t)buf_len, "%.4f", s->p_link);
     else if (!strcmp(key, "dyn_sens"))     return snprintf(buf, (size_t)buf_len, "%.4f", s->p_dyn_sens);
-    else if (!strcmp(key, "swing"))        return snprintf(buf, (size_t)buf_len, "%.4f", s->p_swing);
     else if (!strcmp(key, "mix"))          return snprintf(buf, (size_t)buf_len, "%.4f", s->p_mix);
     else if (!strcmp(key, "output"))       return snprintf(buf, (size_t)buf_len, "%.4f", s->p_output);
     else if (!strcmp(key, "dynamics"))     return snprintf(buf, (size_t)buf_len, "%.4f", s->p_dynamics);
-    else if (!strcmp(key, "makeup"))       return snprintf(buf, (size_t)buf_len, "%.4f", s->p_makeup);
     else if (!strcmp(key, "s1_amt"))       return snprintf(buf, (size_t)buf_len, "%.4f", s->p_s1_amt);
     else if (!strcmp(key, "s2_amt"))       return snprintf(buf, (size_t)buf_len, "%.4f", s->p_s2_amt);
     return -1;
@@ -453,15 +447,19 @@ int gematria_write_int(gematria_state_t *s, const char *key,
 {
     if (!s || !key || !buf || buf_len <= 0) return -1;
     if      (!strcmp(key, "echo_div"))  return snprintf(buf, (size_t)buf_len, "%d", s->p_echo_div);
+    else if (!strcmp(key, "echo_type")) return snprintf(buf, (size_t)buf_len, "%d", s->p_echo_type);
     else if (!strcmp(key, "pattern"))   return snprintf(buf, (size_t)buf_len, "%d", s->p_pattern);
     else if (!strcmp(key, "tape"))      return snprintf(buf, (size_t)buf_len, "%d", s->p_tape);
     else if (!strcmp(key, "decoder"))   return snprintf(buf, (size_t)buf_len, "%d", s->p_decoder);
+    else if (!strcmp(key, "sidechain"))   return snprintf(buf, (size_t)buf_len, "%d", s->p_sidechain);
+    else if (!strcmp(key, "pitch_voice")) return snprintf(buf, (size_t)buf_len, "%d", s->p_pitch_voice);
     else if (!strcmp(key, "filt_type")) return snprintf(buf, (size_t)buf_len, "%d", s->p_filt_type);
     else if (!strcmp(key, "order"))     return snprintf(buf, (size_t)buf_len, "%d", s->p_order);
     else if (!strcmp(key, "shape"))     return snprintf(buf, (size_t)buf_len, "%d", s->p_shape);
     else if (!strcmp(key, "circuit"))   return snprintf(buf, (size_t)buf_len, "%d", s->p_circuit);
     else if (!strcmp(key, "s1_src"))    return snprintf(buf, (size_t)buf_len, "%d", s->p_s1_src);
     else if (!strcmp(key, "s1_dst"))    return snprintf(buf, (size_t)buf_len, "%d", s->p_s1_dst);
+    else if (!strcmp(key, "s2_src"))    return snprintf(buf, (size_t)buf_len, "%d", s->p_s2_src);
     else if (!strcmp(key, "s2_dst"))    return snprintf(buf, (size_t)buf_len, "%d", s->p_s2_dst);
     else if (!strcmp(key, "metre_num")) return snprintf(buf, (size_t)buf_len, "%d", s->metre_num);
     else if (!strcmp(key, "metre_den")) return snprintf(buf, (size_t)buf_len, "%d", s->metre_den);
@@ -470,6 +468,41 @@ int gematria_write_int(gematria_state_t *s, const char *key,
 
 
 /* ---- echo: a real feedback line, clocked to Metre and Tempo -------------- */
+/* Echo character. One row per type: tap weights, modulation depth, damping
+ * add, saturation, and the per-type feedback cap. Feedback is capped below
+ * unity everywhere, and the cap is tighter where pitch and resonance stack. */
+typedef struct {
+    const char *name;
+    const float *taps;      /* 4 tap weights, 0 = unused */
+    float mod_depth;        /* read-position LFO, in samples */
+    float damp_add;         /* extra per-repeat loss */
+    float sat;              /* preamp saturation in the loop */
+    float fb_cap;           /* always < 1 */
+    float tap2_ratio;       /* secondary tap distance as a fraction of the primary  */
+} gm_echo_profile_t;
+
+static const float TAP_FWD[4]  = { 1.00f, 0.00f, 0.00f, 0.00f };
+static const float TAP_DRUM[4] = { 1.00f, 0.55f, 0.30f, 0.18f };
+static const float TAP_TWIN[4] = { 1.00f, 0.72f, 0.00f, 0.00f };
+static const float TAP_HEAD[4] = { 1.00f, 0.62f, 0.40f, 0.24f };
+static const float TAP_CLUST[4] = { 1.00f, 0.80f, 0.62f, 0.44f };
+
+static const gm_echo_profile_t gm_echo_types[] = {
+    { "Drum Multi-Tap",  TAP_DRUM, 1.0f, 0.10f, 0.10f, 0.82f , 0.66f },
+    { "Chorus Analog",   TAP_FWD,  9.0f, 0.34f, 0.18f, 0.80f , 0.00f },
+    { "Flag Sweep",      TAP_FWD,  5.0f, 0.28f, 0.12f, 0.80f , 0.00f },
+    { "Studio Mod",      TAP_FWD, 14.0f, 0.06f, 0.00f, 0.86f , 0.00f },
+    { "Reverse Mod",     TAP_FWD,  3.0f, 0.22f, 0.08f, 0.76f , 0.00f },
+    { "Dark BBD",        TAP_FWD,  4.0f, 0.46f, 0.24f, 0.78f , 0.00f },
+    { "Twin-Drum",       TAP_TWIN, 1.0f, 0.14f, 0.12f, 0.82f , 0.60f },
+    { "Tube Reel",       TAP_FWD,  2.0f, 0.32f, 0.30f, 0.80f , 0.00f },
+    { "Multi-Head Tape", TAP_HEAD, 3.0f, 0.30f, 0.16f, 0.80f , 0.75f },
+    { "Hybrid Cluster",  TAP_CLUST,6.0f, 0.12f, 0.20f, 0.84f , 0.58f },
+    { "Octave Reverse",  TAP_FWD,  3.0f, 0.24f, 0.10f, 0.74f , 0.00f },
+    { "Tape Sketchpad",  TAP_FWD,  2.0f, 0.40f, 0.26f, 0.86f , 0.00f },
+    { "Harmonic Reso",   TAP_FWD,  2.0f, 0.36f, 0.34f, 0.72f , 0.00f },
+};
+
 static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
 {
     int n;
@@ -497,9 +530,14 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
     if (d < 32u) d = 32u;
     if (d > s->echo_len - 2u) d = s->echo_len - 2u;
 
-    float fb = s->eff_echo_fb * 0.86f;                 /* always < 1 */
-    if (fb > 0.86f) fb = 0.86f;
-    float damp = 0.25f + s->eff_echo_tone * 0.70f;     /* per repeat loss */
+    int et = s->p_echo_type;
+    if (et < 0) et = 0;
+    if (et >= GM_ECHO_TYPES) et = GM_ECHO_TYPES - 1;
+    const gm_echo_profile_t *ep = &gm_echo_types[et];
+
+    float fb = s->eff_echo_fb * ep->fb_cap;             /* always < 1 */
+    if (fb > ep->fb_cap) fb = ep->fb_cap;
+    float damp = 0.25f + s->eff_echo_tone * 0.70f + ep->damp_add;
 
     /* How the pattern walks the buffer. The step advances once per beat at
      * the host's tempo, so the sequence locks to the grid. */
@@ -516,7 +554,7 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
         if (step_smp && s->echo_step >= step_smp) {
             s->echo_step = 0;
             s->echo_idx += 1;
-            if (s->echo_idx >= s->metre) s->echo_idx = 0;
+            if ((int)s->echo_idx >= s->metre) s->echo_idx = 0;
         }
         unsigned walk;
         switch (pat) {
@@ -530,14 +568,61 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
             default: walk = (unsigned)s->echo_idx; break;
         }
         unsigned dstep = (unsigned)((float)d * ((float)(walk + 1) / (float)s->metre));
-        unsigned off = d + dstep;
+        unsigned d1 = d + dstep;
+
+        /* Guard covers interpolation, the 6 ms crossfade and one block. */
+        const unsigned GUARD = 1024u;
+        unsigned dmax = s->echo_len - GUARD;
+        if (d1 > dmax) d1 = dmax;                 /* primary owns the musical clock */
+        unsigned off = d1;
+
+        /* Secondary tap takes what headroom is left, never the primary's slot. */
+        unsigned d2 = d1;
+        float tap2_gain = 1.0f;
+        if (ep->tap2_ratio > 0.0f) {
+            unsigned want = (unsigned)((float)d * ep->tap2_ratio);
+            unsigned room = dmax - d1;
+            if (want > room) {
+                tap2_gain = (room > 64u) ? (float)room / (float)want : 0.0f;
+                want = room;
+            }
+            d2 = d1 + want;
+        }
+        s->echo_off2_cur = d2;
         if (off != s->echo_off_cur) {          /* step or tempo change: fade, don't jump */
             s->echo_off_prev = s->echo_off_cur;
             s->echo_off_cur  = off;
             s->echo_xf = 1.0f;
         }
         unsigned rp = (s->echo_w - s->echo_off_cur) & (s->echo_len - 1u);
-        float dl = s->echo_l[rp], dr = s->echo_r[rp];
+        float dl, dr;
+
+        if (s->p_pitch_voice > 0) {         /* resampled read: transposes the repeats */
+            float pr = gm_pit_ratio(s->p_pitch_voice - 1);
+            s->echo_rd_l -= (double)pr;
+            s->echo_rd_r -= (double)pr;
+            while (s->echo_rd_l <      0.0) s->echo_rd_l += (double)s->echo_len;
+            while (s->echo_rd_r <      0.0) s->echo_rd_r += (double)s->echo_len;
+            while (s->echo_rd_l >= (double)s->echo_len) s->echo_rd_l -= (double)s->echo_len;
+            while (s->echo_rd_r >= (double)s->echo_len) s->echo_rd_r -= (double)s->echo_len;
+            unsigned i0 = (s->echo_w + (unsigned)s->echo_rd_l) & (s->echo_len - 1u);
+            unsigned i1 = (i0 + 1u) & (s->echo_len - 1u);
+            unsigned j0 = (s->echo_w + (unsigned)s->echo_rd_r) & (s->echo_len - 1u);
+            unsigned j1 = (j0 + 1u) & (s->echo_len - 1u);
+            float fl = (float)(s->echo_rd_l - (double)(unsigned)s->echo_rd_l);
+            float fr = (float)(s->echo_rd_r - (double)(unsigned)s->echo_rd_r);
+            dl = s->echo_l[i0] * (1.0f - fl) + s->echo_l[i1] * fl;
+            dr = s->echo_r[j0] * (1.0f - fr) + s->echo_r[j1] * fr;
+        } else {
+            dl = s->echo_l[rp];
+            dr = s->echo_r[rp];
+        }
+
+        if (ep->tap2_ratio > 0.0f && s->tap2_gain > 0.0f) {
+            unsigned r2 = (s->echo_w - s->echo_off2_cur) & (s->echo_len - 1u);
+            dl += s->echo_l[r2] * s->tap2_gain;
+            dr += s->echo_r[r2] * s->tap2_gain;
+        }
         if (s->echo_xf > 0.0f) {
             unsigned rq = (s->echo_w - s->echo_off_prev) & (s->echo_len - 1u);
             float a = s->echo_xf;
@@ -556,7 +641,15 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
         s->echo_l[s->echo_w] = wl;
         s->echo_r[s->echo_w] = wr;
         s->echo_w = (s->echo_w + 1u) & (s->echo_len - 1u);
+        s->tap2_gain = tap2_gain;
 
+        if (s->p_hiss > 0.0001f) {          /* tape and wire noise, on the return */
+            s->hiss_state = s->hiss_state * 1664525.0f + 1013904223.0f;
+            float nz = (s->hiss_state * 2.3283064e-10f) - 0.5f;
+            float amt = s->p_hiss * 0.02f * (1.0f + 0.5f * (float)s->p_decoder);
+            dl += nz * amt;
+            dr += nz * amt;
+        }
         l[n] = l[n] * (1.0f - wet) + dl * wet;
         r[n] = r[n] * (1.0f - wet) + dr * wet;
     }
@@ -565,47 +658,32 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
 /* ---- reverb: six damped combs into three allpass diffusers --------------- */
 static void gm_reverb(gematria_state_t *s, float *l, float *r, int frames)
 {
-    int n, i;
-    float wet = s->eff_reverb;
-    if (wet <= 0.0001f) return;
+    float wl[GM_MAX_FRAMES], wr[GM_MAX_FRAMES];
+    gm_rev_params_t p;
+    float w0 = s->rv_wet_prev, w1 = s->eff_reverb, dw;
+    int n;
+    if (!s->rev) return;
 
-    float fb = 0.45f + s->eff_reverb_decay * 0.35f;
-    if (fb > 0.80f) fb = 0.80f;
-    float damp = 0.20f + s->t_eff * 0.65f;
+    gm_rev_params_default(&p);           /* Hall, diffusion 0.6, Low tank mod */
+    p.decay     = s->eff_reverb_decay;   /* MID   */
+    p.low_decay = s->p_rev_bass;         /* BASS  */
+    p.cross     = s->p_rev_cross;        /* CROSS */
+    p.treble    = s->p_rev_treble;       /* TREBLE */
+    p.predelay  = s->p_predelay;
+    p.width     = 0.5f;
+    p.fidelity  = (s->p_decoder <= 1) ? GM_REV_HIFI :
+                  (s->p_decoder <= 3) ? GM_REV_STANDARD : GM_REV_LOFI;   /* Age */
+    gm_rev_set(s->rev, &p);
 
+    gm_rev_process(s->rev, l, r, wl, wr, frames);
+
+    dw = (w1 - w0) / (float)frames;      /* ramp across the block, no stair-step */
     for (n = 0; n < frames; n++) {
-        float inl = l[n], inr = r[n];
-        float acc_l = 0.0f, acc_r = 0.0f;
-
-        for (i = 0; i < 6; i++) {
-            unsigned ci = s->comb_i[i];
-            float yl = s->comb_l[i][ci], yr = s->comb_r[i][ci];
-
-            s->comb_lp_l[i] += (yl - s->comb_lp_l[i]) * (1.0f - damp);
-            s->comb_lp_r[i] += (yr - s->comb_lp_r[i]) * (1.0f - damp);
-
-            s->comb_l[i][ci] = gm_sanitize(inl + s->comb_lp_l[i] * fb);
-            s->comb_r[i][ci] = gm_sanitize(inr + s->comb_lp_r[i] * fb);
-
-            s->comb_i[i] = (ci + 1u) % s->comb_len[i];
-            acc_l += yl; acc_r += yr;
-        }
-
-        for (i = 0; i < 3; i++) {
-            unsigned ai = s->ap_i[i];
-            float bl = s->ap_l[i][ai], br = s->ap_r[i][ai];
-            float outl = acc_l + bl * 0.5f;
-            float outr = acc_r + br * 0.5f;
-            s->ap_l[i][ai] = gm_sanitize(outl);
-            s->ap_r[i][ai] = gm_sanitize(outr);
-            s->ap_i[i] = (ai + 1u) % s->ap_len[i];
-            acc_l = bl - outl * 0.5f;
-            acc_r = br - outr * 0.5f;
-        }
-
-        l[n] = l[n] * (1.0f - wet) + acc_l * 0.55f * wet;
-        r[n] = r[n] * (1.0f - wet) + acc_r * 0.55f * wet;
+        w0 += dw;
+        l[n] += wl[n] * w0;
+        r[n] += wr[n] * w0;
     }
+    s->rv_wet_prev = w1;
 }
 
 
@@ -616,6 +694,8 @@ static void gm_reverb(gematria_state_t *s, float *l, float *r, int frames)
  * never dialled in, always there. No automatic makeup gain -- Makeup is set
  * by hand, so the stage cannot gain itself into clipping.
  */
+static float gm_sc_value(const gematria_state_t *s, int src);
+
 static void gm_compress(gematria_state_t *s, float *l, float *r, int frames)
 {
     int n;
@@ -653,6 +733,7 @@ static void gm_compress(gematria_state_t *s, float *l, float *r, int frames)
     for (n = 0; n < frames; n++) {
         float dl = fabsf(l[n]), dr = fabsf(r[n]);
         float d = (dl > dr) ? dl : dr;
+        if (s->p_sidechain != GM_SRC_NONE) d = gm_sc_value(s, s->p_sidechain);
 
         /* Detector bass rejection: a one-pole on the CONTROL signal only, so
          * a kick cannot clamp the whole effect. The audio is untouched. */
@@ -673,7 +754,7 @@ static void gm_compress(gematria_state_t *s, float *l, float *r, int frames)
         if (sag > 0.0f) gr *= (1.0f - sag * 0.35f);
         if (gr > 1.0f) gr = 1.0f;
 
-        float mk = 0.6f + s->p_makeup * 1.9f;   /* yours to set */
+        float mk = 1.0f;                          /* fixed: makeup key is gone */
         float cg = 1.0f + colour * 1.5f;
         l[n] = gm_soft(l[n] * gr * mk * (1.0f + (cg - 1.0f) * fabsf(l[n])));
         r[n] = gm_soft(r[n] * gr * mk * (1.0f + (cg - 1.0f) * fabsf(r[n])));
@@ -716,6 +797,8 @@ float gematria_clock_phase(gematria_state_t *s)
  * is complex but deterministic. Plus a stepped sample-and-hold with slew, and
  * an envelope follower that tracks the input.
  */
+static float gm_lfo_shape(int shape, float ph, float stepped);
+
 static void gm_mod_run(gematria_state_t *s, float in_level, int frames)
 {
     float bpm = (s->host_bpm > 1.0f) ? s->host_bpm : 120.0f;
@@ -739,13 +822,8 @@ static void gm_mod_run(gematria_state_t *s, float in_level, int frames)
 
     /* shapes: Sine, Tri, Pulse, then the stepped value */
     {
-        float ph = s->clk_a_ph, lfo;
-        if      (s->p_shape == 1) lfo = 1.0f - 4.0f * fabsf(ph - 0.5f);
-        else if (s->p_shape == 2) lfo = (ph < 0.5f) ? 1.0f : -1.0f;
-        else if (s->p_shape == 3) lfo = s->sh_val;
-        else                      lfo = sinf(ph * GM_TWO_PI);
-        s->clk_a = lfo;
-        s->clk_b = s->sh_val;
+        s->clk_a = gm_lfo_shape(s->p_shape, s->clk_a_ph, s->sh_val);
+        s->clk_b = gm_lfo_shape(7, s->clk_b_ph, s->sh_val);   /* slower clock */
     }
 
     /* slew rounds the steps, so a jump can glide */
@@ -759,6 +837,34 @@ static void gm_mod_run(gematria_state_t *s, float in_level, int frames)
     {
         float ef = 1.0f - expf(-1.0f / (0.02f * s->sr));
         s->env_val += (in_level - s->env_val) * ef;
+    }
+}
+
+/* Every shape is zero-mean, so summing several cannot push DC into the filter. */
+static float gm_lfo_shape(int shape, float ph, float stepped)
+{
+    switch (shape) {
+        case 1:  return 1.0f - 4.0f * fabsf(ph - 0.5f);        /* Tri       */
+        case 2:  return (ph < 0.5f) ? 1.0f : -1.0f;            /* Square    */
+        case 3:  return stepped;                                /* S/H step  */
+        case 4:  return 2.0f * ph - 1.0f;                       /* Saw up    */
+        case 5:  return 1.0f - 2.0f * ph;                       /* Saw down  */
+        case 6:  return (ph < 0.25f) ? 1.0f : -0.3333f;         /* Pulse 25  */
+        case 7:  return 1.0f - 2.0f * ph * ph;                  /* Exp decay */
+        case 8:  return cosf(ph * GM_TWO_PI);                   /* Cosine    */
+        case 9:  return stepped * fabsf(stepped);                /* Squared   */
+        default: return sinf(ph * GM_TWO_PI);                    /* Sine      */
+    }
+}
+
+static float gm_sc_value(const gematria_state_t *s, int src)
+{
+    switch (src) {
+        case GM_SRC_CLKA: return fabsf(s->clk_a);
+        case GM_SRC_CLKB: return fabsf(s->clk_b);
+        case GM_SRC_SH:   return fabsf(s->sh_slewed);
+        case GM_SRC_ENV:  return s->env_val;
+        default:          return 0.0f;
     }
 }
 
@@ -781,28 +887,115 @@ static float gm_mod_sum(const gematria_state_t *s, int dst)
         total += s->p_s1_amt * v;
     }
 
-    /* Slot 2: sample-and-hold, its destination only. */
-    if (s->p_s2_dst == dst) total += s->p_s2_amt * s->sh_slewed;
-
-    return gm_clampf(total * 0.5f, -0.5f, 0.5f);
+    if (s->p_s2_dst == dst && s->p_s2_src != GM_SRC_NONE) {
+        switch (s->p_s2_src) {
+            case GM_SRC_CLKA: v = s->clk_a;     break;
+            case GM_SRC_CLKB: v = s->clk_b;     break;
+            case GM_SRC_SH:   v = s->sh_slewed; break;
+            case GM_SRC_ENV:  v = s->env_val;   break;
+            default:          v = 0.0f;         break;
+        }
+        total += s->p_s2_amt * v;
+    }
+    return gm_clampf(total, -1.0f, 1.0f);
 }
 
 
 /* ---- re-looping the tail (MOOD's channel exchange) -------------------- */
-__attribute__((unused)) static void gm_reloop(gematria_state_t *s, float *l, float *r, int frames)
+/* ---- filter: one state-variable stage, called before or after the echo ---- */
+/* One TPT state-variable stage, stereo. k is damping: high k = low resonance. */
+static void gm_svf(gematria_state_t *s, float *l, float *r, int frames,
+                   float g, float k, int grit, int mode, int gslot)
 {
-    static const float ratios[5] = { 0.5f, 0.666667f, 1.0f, 1.5f, 2.0f };
-    int ti = s->p_tape, n;
-    float amt, sp;
-    if (ti < 0) ti = 0;
-    if (ti > 4) ti = 4;
-    sp = ratios[ti];
-    amt = 0.25f + s->eff_echo_tone * 0.55f;
+    int n;
+    float a1 = 1.0f / (1.0f + g * (g + k));
+    float a2 = g * a1, a3 = g * a2;
+    float *ic1l, *ic2l, *ic1r, *ic2r;
+
+    if (gslot < 0) {
+        ic1l = &s->gr_ic1_l; ic2l = &s->gr_ic2_l;
+        ic1r = &s->gr_ic1_r; ic2r = &s->gr_ic2_r;
+    } else {
+        ic1l = &s->bp_ic1_l; ic2l = &s->bp_ic2_l;
+        ic1r = &s->bp_ic1_r; ic2r = &s->bp_ic2_r;
+    }
+
     for (n = 0; n < frames; n++) {
-        unsigned rp = (s->echo_w + s->echo_len - 1u) & (s->echo_len - 1u);
-        float back = s->echo_l[rp], fb = s->echo_r[rp];
-        s->echo_l[rp] = back * 0.65f + l[n] * amt / sp;
-        s->echo_r[rp] = fb   * 0.65f + r[n] * amt / sp;
+        float xl = l[n], xr = r[n];
+
+        if (grit) {                      /* the bite: soft-clip the state */
+            *ic1l = gm_soft(*ic1l * 1.5f) / 1.5f;
+            *ic1r = gm_soft(*ic1r * 1.5f) / 1.5f;
+        }
+        float v3l = xl - *ic2l;
+        float v1l = a1 * *ic1l + a2 * v3l;
+        float v2l = *ic2l + a2 * *ic1l + a3 * v3l;
+        *ic1l = gm_sanitize(2.0f * v1l - *ic1l);
+        *ic2l = gm_sanitize(2.0f * v2l - *ic2l);
+
+        float v3r = xr - *ic2r;
+        float v1r = a1 * *ic1r + a2 * v3r;
+        float v2r = *ic2r + a2 * *ic1r + a3 * v3r;
+        *ic1r = gm_sanitize(2.0f * v1r - *ic1r);
+        *ic2r = gm_sanitize(2.0f * v2r - *ic2r);
+
+        switch (mode) {
+            case 1:  l[n] = v1l * GM_MAKEUP; r[n] = v1r * GM_MAKEUP; break;  /* BP    */
+            case 2:  l[n] = (xl - k * v1l - v2l) * GM_MAKEUP;
+                     r[n] = (xr - k * v1r - v2r) * GM_MAKEUP; break;         /* HP    */
+            case 3:  l[n] = (xl - k * v1l) * GM_MAKEUP;
+                     r[n] = (xr - k * v1r) * GM_MAKEUP; break;                /* Notch */
+            default: l[n] = v2l * GM_MAKEUP; r[n] = v2r * GM_MAKEUP; break;  /* LP    */
+        }
+    }
+}
+
+/* ---- filter: eight types, from the Phase 5 notes ------------------------- */
+static void gm_filter(gematria_state_t *s, float *l, float *r, int frames)
+{
+    float fc = 180.0f * powf(28.0f,
+                   gm_clampf(s->eff_cutoff * 0.85f + (1.0f - s->g_eff) * 0.15f,
+                             0.0f, 1.0f));
+    fc *= exp2f(s->p_sweep * 3.0f * s->clk_a);          /* swept on the host clock */
+    fc *= exp2f(s->p_dyn_sens * 4.0f * s->env_val);     /* opens with input level  */
+    if (fc > 16500.0f) fc = 16500.0f;
+    if (fc < 20.0f)    fc = 20.0f;
+
+    /* Link offsets the right channel: a stereo spread of the corner. */
+    float fcr = fc * exp2f(s->p_link * 2.0f);
+    if (fcr > 16500.0f) fcr = 16500.0f;
+    if (fcr < 20.0f)    fcr = 20.0f;
+
+    float g  = tanf(3.14159265f * fc  * s->sr_inv);
+    float gr = tanf(3.14159265f * fcr * s->sr_inv);
+    float k  = 1.0f / (0.15f + s->eff_reso * 1.85f);
+    int   t  = s->p_filt_type;
+
+    /* Type map, manifest order:
+     * 0 SmoothLP 1 SmoothBP 2 SmoothHP 3 GritLP 4 GritBP 5 GritHP 6 GritNotch 7 Hybrid */
+    float tmp_l[GM_MAX_FRAMES], tmp_r[GM_MAX_FRAMES];
+    int n;
+
+    switch (t) {
+        case 0: case 1: case 2:
+            gm_svf(s, l, r, frames, g, k, 0, t, 0);                  /* 12 dB */
+            gm_svf(s, l, r, frames, gr, k, 0, t, 1);                 /* 24 dB */
+            break;
+        case 3: case 4: case 5: case 6:
+            gm_svf(s, l, r, frames, g, k, 1, t - 3, -1);             /* Grit  */
+            break;
+        case 7:                                                      /* Hybrid */
+            for (n = 0; n < frames; n++) { tmp_l[n] = l[n]; tmp_r[n] = r[n]; }
+            gm_svf(s, l, r, frames, g,  k, 0, 0, -1);                /* SmoothLP */
+            gm_svf(s, tmp_l, tmp_r, frames, g * 2.0f, k, 1, 1, 2);   /* GritBP 2x */
+            for (n = 0; n < frames; n++) {
+                l[n] = 0.5f * (l[n] + tmp_l[n]);
+                r[n] = 0.5f * (r[n] + tmp_r[n]);
+            }
+            break;
+        default:
+            gm_svf(s, l, r, frames, g, k, 0, 0, -1);
+            break;
     }
 }
 
@@ -814,7 +1007,16 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
 
     if (!s || !buf || frames <= 0) return;
     if (frames > GM_MAX_FRAMES) frames = GM_MAX_FRAMES;   /* bounded */
-    if (s->p_mix <= 0.0001f) return;                       /* fully dry */
+    if (s->p_mix <= 0.0001f) {                 /* bypass: output gain only */
+        float g = s->p_output * 2.0f;
+        for (n = 0; n < frames * 2; n++) {
+            float v = (float)buf[n] * g;
+            if (v >  32000.0f) v =  32000.0f;
+            if (v < -32000.0f) v = -32000.0f;
+            buf[n] = (int16_t)v;
+        }
+        return;
+    }
 
     for (n = 0; n < frames; n++) {
         dryl[n] = gm_clampf((float)buf[n * 2 + 0] * (1.0f / 32768.0f), -2.0f, 2.0f);
@@ -835,19 +1037,10 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
         float bpm = s->host_bpm;
         float bar_s = (60.0f / bpm) * ((float)s->metre * 0.5f);
         if (bar_s < 0.02f) bar_s = 0.02f;
-        s->sync_phase += ((float)frames * s->sr_inv) / bar_s;
-        if (s->sync_phase >= 1.0f) {
-            s->sync_phase -= 1.0f;
-            s->seq_seed = s->seq_seed * 1664525u + 1013904223u;
-            s->sync_val = ((float)((s->seq_seed >> 8) & 0xFFFFu) / 65536.0f)
-                          * 2.0f - 1.0f;
-        }
-        float ph = s->sync_phase, lfo;
-        if      (s->p_shape == 1) lfo = 1.0f - 4.0f * fabsf(ph - 0.5f);
-        else if (s->p_shape == 2) lfo = (ph < 0.5f) ? 1.0f : -1.0f;
-        else if (s->p_shape == 3) lfo = s->sync_val;
-        else                      lfo = sinf(ph * GM_TWO_PI);
-        s->clk_b = lfo * s->eff_swing;
+        float ph = s->clk_a_ph, lfo;
+        lfo = gm_lfo_shape(s->p_shape, ph, s->sh_val);
+        s->clk_a = lfo;
+        s->clk_b = gm_lfo_shape(7, s->clk_b_ph, s->sh_val);
     }
 
     /* 0 Brew, 1 Decoder Ring, 2 Wraith */
@@ -878,10 +1071,11 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
         gm_recompute(s);   /* eff_* = raw + matrix; was only run on param change */
     }
 
+    /* Chain: Filter -> Echo when Order is Pre, Echo -> Filter when Post. */
+    if (s->p_order == 0) gm_filter(s, fl, fr, frames);
     gm_echo(s, fl, fr, frames);
     gm_reverb(s, fl, fr, frames);
-    /* gm_reloop is disabled: it rewrote ONE slot of the echo line once per
-     * block, which replays as a click train at the block rate. */
+    if (s->p_order == 1) gm_filter(s, fl, fr, frames);
 
     /* Compression sits at the very end, before Output: this is what lets it
      * hold a level on a master chain. Clean's stage two is always behind it. */
@@ -898,13 +1092,7 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
                         gm_clampf(s->eff_cutoff * 0.85f + (1.0f - s->g_eff) * 0.15f,
                                   0.0f, 1.0f));
         if (corner > 16500.0f) corner = 16500.0f;
-        if (corner < 120.0f)   corner = 120.0f;
-        float g_gl  = tanf(3.14159265f * corner * s->sr_inv);
-        float k_gl  = 1.0f / (1.2f + s->eff_reso * 4.0f);
-        float a1_gl = 1.0f / (1.0f + g_gl * (g_gl + k_gl));
-        float a2_gl = g_gl * a1_gl;
-        float a3_gl = g_gl * a2_gl;
-
+        if (corner < 20.0f)    corner = 20.0f;
         float base_sec;
         base_sec = 0.045f + s->eff_echo_level * 1.35f;
 
@@ -957,33 +1145,17 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
             s->ring_r[s->wpos] = gm_clampf(wtr, -1.2f, 1.2f);
             s->wpos = (s->wpos + 1u) & GM_RING_MASK;
 
-            float fl_in = tl;
-            float fr_in = tr;
-
-            float v3gl = fl_in - s->gl_ic2_l;
-            float v1gl = a1_gl * s->gl_ic1_l + a2_gl * v3gl;
-            float v2gl = s->gl_ic2_l + a2_gl * s->gl_ic1_l + a3_gl * v3gl;
-            s->gl_ic1_l = gm_sanitize(2.0f * v1gl - s->gl_ic1_l);
-            s->gl_ic2_l = gm_sanitize(2.0f * v2gl - s->gl_ic2_l);
-
-            float v3gr = fr_in - s->gl_ic2_r;
-            float v1gr = a1_gl * s->gl_ic1_r + a2_gl * v3gr;
-            float v2gr = s->gl_ic2_r + a2_gl * s->gl_ic1_r + a3_gl * v3gr;
-            s->gl_ic1_r = gm_sanitize(2.0f * v1gr - s->gl_ic1_r);
-            s->gl_ic2_r = gm_sanitize(2.0f * v2gr - s->gl_ic2_r);
-
-            fl[n] = gm_soft(s->dry * dryl[n] + s->wet * (inL + v2gl * GM_MAKEUP));
-            fr[n] = gm_soft(s->dry * dryr[n] + s->wet * (inR + v2gr * GM_MAKEUP));
+            fl[n] = s->dry * dryl[n] + s->wet * gm_soft(inL + tl * GM_MAKEUP);
+            fr[n] = s->dry * dryr[n] + s->wet * gm_soft(inR + tr * GM_MAKEUP);
         }
 
         s->clk_phase = clk; s->step = step; s->bar_step = bar;
     }
 
-output:
     for (n = 0; n < frames; n++) {
-        float g = s->p_output * s->p_output * 2.4f;   /* 0 .. 2.4x, tapered */
-        float outL = gm_clampf(gm_soft(fl[n] * g), -GM_OUT_CEIL, GM_OUT_CEIL);
-        float outR = gm_clampf(gm_soft(fr[n] * g), -GM_OUT_CEIL, GM_OUT_CEIL);
+        float g = s->p_output * 2.0f;   /* 0 .. 2x, unity at 0.5 */
+        float outL = gm_clampf(fl[n] * g, -1.0f, 1.0f);
+        float outR = gm_clampf(fr[n] * g, -1.0f, 1.0f);
         int32_t oL = (int32_t)(outL * 32767.0f);
         int32_t oR = (int32_t)(outR * 32767.0f);
         if (oL >  32000) oL =  32000;

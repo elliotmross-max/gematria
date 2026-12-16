@@ -1,11 +1,11 @@
 {
   "Chop": [
     "echo_div",
+    "echo_type",
     "pattern",
     "tape",
     "metre_num",
     "metre_den",
-    "swing",
     "mix",
     "output"
   ],
@@ -14,28 +14,28 @@
     "echo_tone",
     "echo_level",
     "reverb",
-    "reverb_decay",
-    "predelay",
-    "width",
-    "decoder"
+    "rev_bass",
+    "rev_mid",
+    "rev_cross",
+    "rev_treble"
   ],
   "Filter": [
     "filt_type",
     "cutoff",
     "reso",
     "order",
-    "shape",
-    "sweep_depth",
     "link",
-    "dyn_sens"
+    "sweep_depth",
+    "predelay",
+    "hiss"
   ],
   "Dynamics": [
     "circuit",
-    "dynamics",
-    "makeup",
+    "sidechain",
     "s1_src",
     "s1_dst",
     "s1_amt",
+    "s2_src",
     "s2_dst",
     "s2_amt"
   ]
