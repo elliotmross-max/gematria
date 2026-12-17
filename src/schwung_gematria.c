@@ -76,31 +76,40 @@ static const host_api_v1_t *g_host = NULL;
  * the host believe the knob moved. MOONDS800 needed the same table. */
 #define GMT_BASE_MAX 64
 typedef struct { char key[24]; float val; unsigned char used; } gmt_base_t;
-static gmt_base_t g_base[GMT_BASE_MAX];
 
-static void gmt_put_base(const char *key, float v)
-{
-    for (int i = 0; i < GMT_BASE_MAX; i++) {
-        if (!g_base[i].used || !strcmp(g_base[i].key, key)) {
-            snprintf(g_base[i].key, sizeof g_base[i].key, "%s", key);
-            g_base[i].val = v;
-            g_base[i].used = 1;
-            return;
-        }
-    }
-}
-
-static int gmt_get_base(const char *key, float *out)
-{
-    for (int i = 0; i < GMT_BASE_MAX; i++)
-        if (g_base[i].used && !strcmp(g_base[i].key, key)) { *out = g_base[i].val; return 0; }
-    return -1;
-}
-
+/* The table lives IN the instance. As a file static it was shared by every
+ * instance, and create_instance cleared it -- so building a second instance
+ * wiped the first one's knob values (gate 3). */
 typedef struct {
     gematria_state_t *engine;
     atomic_int        ready;
+    gmt_base_t        base[GMT_BASE_MAX];
 } gmt_instance_t;
+
+/* An existing key wins over a free slot: stopping at the first free slot
+ * could store a second copy of a key ahead of the first. */
+static void gmt_put_base(gmt_instance_t *inst, const char *key, float v)
+{
+    int free_slot = -1;
+    for (int i = 0; i < GMT_BASE_MAX; i++) {
+        if (inst->base[i].used) {
+            if (!strcmp(inst->base[i].key, key)) { inst->base[i].val = v; return; }
+        } else if (free_slot < 0) {
+            free_slot = i;
+        }
+    }
+    if (free_slot < 0) return;
+    snprintf(inst->base[free_slot].key, sizeof inst->base[free_slot].key, "%s", key);
+    inst->base[free_slot].val = v;
+    inst->base[free_slot].used = 1;
+}
+
+static int gmt_get_base(const gmt_instance_t *inst, const char *key, float *out)
+{
+    for (int i = 0; i < GMT_BASE_MAX; i++)
+        if (inst->base[i].used && !strcmp(inst->base[i].key, key)) { *out = inst->base[i].val; return 0; }
+    return -1;
+}
 
 /* Every enum key in module.json, with its options in manifest order. The host
  * sends an option NAME ("1/8", "Tube", "+7"); an index ("3") is accepted too.
@@ -142,10 +151,6 @@ static int gmt_is_int_key(const char *key)
 
 void *create_instance(const char *module_dir, const char *config_json)
 {
-    /* The base table is a file-level static, so a second instance would
-     * inherit the first one's values: gate 1 read back the PREVIOUS write's
-     * index whenever the host set a knob on a fresh instance. */
-    memset(g_base, 0, sizeof g_base);
     gmt_instance_t *inst;
 
     (void)module_dir;
@@ -210,7 +215,6 @@ void set_param(void *instance, const char *key, const char *val)
 
     /* Bulk restore arrives as one JSON object, not a single value. */
     if (!strcmp(key, "state")) {
-        for (int i = 0; i < GMT_BASE_MAX; i++) { (void)i; }
         {
             const char *p = val;
             while ((p = strchr(p, '"')) != NULL) {
@@ -269,13 +273,10 @@ void set_param(void *instance, const char *key, const char *val)
             idx = (int)num;
         }
         gematria_set_int(inst->engine, key, idx);
-        gmt_put_base(key, (float)idx);
-        { float chk=-1; int haschk = (gmt_get_base(key,&chk)==0);
-          fprintf(stderr, "DBG_PUT key=%s val=%s idx=%d base=%d %.1f\n",
-                  key, val, idx, haschk, chk); }
+        gmt_put_base(inst, key, (float)idx);
     } else {
         gematria_set_float(inst->engine, key, (float)atof(val));
-        gmt_put_base(key, (float)atof(val));
+        gmt_put_base(inst, key, (float)atof(val));
     }
 }
 
@@ -301,16 +302,17 @@ int get_param(void *instance, const char *key, char *buf, int buf_len)
      * the host stores the fall-through as the entire state and every edit is
      * lost on reload -- silently. */
     if (!strcmp(key, "state")) {
+        if (!inst) return -1;
         int off = 0;
         off += snprintf(buf + off, (size_t)(buf_len - off), "{");
         for (int i = 0; i < GMT_BASE_MAX; i++) {
-            if (!g_base[i].used) continue;
-            int w = gmt_is_int_key(g_base[i].key)
+            if (!inst->base[i].used) continue;
+            int w = gmt_is_int_key(inst->base[i].key)
                 ? snprintf(buf + off, (size_t)(buf_len - off), "%s\"%s\":%d",
-                           off > 1 ? "," : "", g_base[i].key,
-                           (int)(g_base[i].val < 0 ? g_base[i].val - 0.5f : g_base[i].val + 0.5f))
+                           off > 1 ? "," : "", inst->base[i].key,
+                           (int)(inst->base[i].val < 0 ? inst->base[i].val - 0.5f : inst->base[i].val + 0.5f))
                 : snprintf(buf + off, (size_t)(buf_len - off), "%s\"%s\":%.4f",
-                           off > 1 ? "," : "", g_base[i].key, (double)g_base[i].val);
+                           off > 1 ? "," : "", inst->base[i].key, (double)inst->base[i].val);
             if (w < 0 || off + w >= buf_len) return -1;
             off += w;
         }
@@ -340,7 +342,7 @@ int get_param(void *instance, const char *key, char *buf, int buf_len)
      * only for a key the host has never written. */
     {
         float b;
-        if (gmt_get_base(key, &b) == 0) {
+        if (gmt_get_base(inst, key, &b) == 0) {
             /* The TYPE decides the format, and the engine is the authority: a
              * key its int reader knows is an enum, everything else is a float.
              * Guessing from the wrapper's own table is what made echo_type
