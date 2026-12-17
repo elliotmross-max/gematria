@@ -107,6 +107,8 @@ struct gematria_state_t {
     float p_rattle;      /* 0..1: Tank Rattle amount */
     unsigned rv_brs_seed;
     float rv_thud_ph;    /* downward-pitching sine phase */
+    float rv_ring_ph;    /* spring chirp phase */
+    float rv_body_ph;    /* chassis thump phase */
     float rv_hp;          /* one-pole high-pass state */
 
     /* Sync: one LFO and one stepped source, on the clock. */
@@ -621,7 +623,9 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
             s->echo_step = 0;
             /* A shaken tank is an event, not a wash: strike it on the beat. */
             if (s->p_rev_mode == 3 && s->eff_reverb > 0.0001f) {
-                s->rv_burst = (float)(0.045f * s->sr);
+                /* A tank that is knocked rings far longer than a noise blip:
+                 * the metal ticks, the spring chirps, the chassis thumps. */
+                s->rv_burst = (float)(0.110f * s->sr);
                 s->rv_burst_amt = s->p_rattle * s->eff_reverb;
                 s->rv_thud_ph = 0.0f;      /* the metal thud, not just noise */
                 s->rv_hp = 0.0f;
@@ -791,16 +795,31 @@ static void gm_reverb(gematria_state_t *s, float *l, float *r, int frames)
             s->rv_brs_seed = s->rv_brs_seed * 1664525u + 1013904223u;
             float nz = ((float)((s->rv_brs_seed >> 8) & 0xFFFFu) / 65536.0f) * 2.0f - 1.0f;
 
-            float env = s->rv_burst / (0.045f * s->sr);      /* decays to zero */
-            /* the thud: a sine dropping from 400 Hz to 80 Hz over the burst,
-             * which is what makes this read as a struck tank rather than a
-             * noise gate */
-            float f0 = 80.0f + 320.0f * env;
+            float env  = s->rv_burst / (0.110f * s->sr);   /* linear, to zero */
+            float snap = env * env;                        /* hard attack, quick tick */
+            float tail = sqrtf(env);                       /* the ring outlasts the tick */
+
+            /* the metal tick: a sine sweeping down as the spring settles */
+            float f0 = 260.0f + 900.0f * snap;
             s->rv_thud_ph += f0 * s->sr_inv;
             if (s->rv_thud_ph >= 1.0f) s->rv_thud_ph -= 1.0f;
-            float thud = sinf(s->rv_thud_ph * GM_TWO_PI) * 0.6f;
+            float tick = sinf(s->rv_thud_ph * GM_TWO_PI) * snap;
 
-            float hit = (nz * 0.7f + thud) * env * s->rv_burst_amt;
+            /* the spring chirp: a resonant tone drifting downward over the
+             * whole burst, which is the part a shaken amp actually has */
+            float fc = 620.0f - 260.0f * (1.0f - env);
+            s->rv_ring_ph += fc * s->sr_inv;
+            if (s->rv_ring_ph >= 1.0f) s->rv_ring_ph -= 1.0f;
+            float ring = sinf(s->rv_ring_ph * GM_TWO_PI) * 0.45f * tail;
+
+            /* the chassis thump: low, and it only appears once the amp is
+             * actually moved rather than tapped */
+            float fb = 140.0f - 50.0f * (1.0f - env);
+            s->rv_body_ph += fb * s->sr_inv;
+            if (s->rv_body_ph >= 1.0f) s->rv_body_ph -= 1.0f;
+            float body = sinf(s->rv_body_ph * GM_TWO_PI) * 0.5f * tail;
+
+            float hit = (nz * 0.5f + tick * 0.8f + ring + body) * env * s->rv_burst_amt;
 
             /* one-pole high-pass at ~350 Hz: the tank boom must not reach the
              * sub, which is what the dub crash leans on */
