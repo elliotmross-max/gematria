@@ -6,6 +6,9 @@ A clocked echo, a four-mode reverb and a dual filter for Ableton Move, as a
 **Status: gates 1 and 2 pass. Gate 3 is unconfirmed. Parameter locks are
 untested on hardware.**
 
+**Read the manual: [docs/gematria-manual.pdf](docs/gematria-manual.pdf)** — 8 pages,
+with the signal-chain and modulation-matrix diagrams.
+
 ---
 
 ## What it is
@@ -196,7 +199,8 @@ src/help.json                 on-device help pages
 module.json                   the manifest
 pages.json                    which key sits on which page, and in what order
 tools/gen.py                  generates the two headers and checks the layout
-tools/edit.py                 exactly-one-match source edit, or abort
+tools/build_manual.py         rebuilds the manual PDF and its two figures
+docs/gematria-manual.pdf      the manual (8 pages)
 tests/run.sh                  native build and harness
 tests/section12_state.py      the three gates
 scripts/build.sh              cross-compile for the Move in Docker
@@ -268,8 +272,6 @@ clips and converts to interleaved int16 once, at the boundary.
 - **Parameter locks are untested on hardware.** Automation recording needs the
   module loaded into a slot, unmuted, with the Record arm steady — a host-side
   condition, not something the module can fix.
-- **`metre_den` reads back its default in the index-blob path.** Under
-  investigation.
 
 ## Credits and licensing
 
