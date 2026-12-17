@@ -3,8 +3,7 @@
 A clocked echo, a four-mode reverb and a dual filter for Ableton Move, as a
 [Schwung](https://github.com/charlesvestal/schwung) audio FX.
 
-**Status: gates 1 and 2 pass. Gate 3 is unconfirmed. Parameter locks are
-untested on hardware.**
+**Status: gates 1, 2 and 3 all pass. Parameter locks are untested on hardware.**
 
 **Read the manual: [docs/gematria-manual.pdf](docs/gematria-manual.pdf)** — 8 pages,
 with the signal-chain and modulation-matrix diagrams.
@@ -182,9 +181,10 @@ does. On top of that:
 python3 tests/section12_state.py build/native/gematria.so
 ```
 
-Three gates: every enum option read back by name, an all-keys state round trip
-into a fresh instance, and an index-style blob restoring to the same values.
-Gates 1 and 2 pass. Gate 3 is not yet confirmed.
+Three gates, all passing: every enum option written by name reads back as the
+same option; an all-keys state round trip into a fresh instance; and an
+index-style blob restoring to the same values, which is the shape Schwung
+requires a module to accept for every declared key.
 
 ## Files
 
@@ -267,11 +267,11 @@ clips and converts to interleaved int16 once, at the boundary.
 
 ## Known open items
 
-- **Gate 3 is unconfirmed.** The harness stopped compiling and no gate has run
-  since the base-table fix.
 - **Parameter locks are untested on hardware.** Automation recording needs the
   module loaded into a slot, unmuted, with the Record arm steady — a host-side
   condition, not something the module can fix.
+- **`tools/build_manual.py` on `main` carries a syntax error** from a bad
+  transcription; the working version produces the committed PDF.
 
 ## Credits and licensing
 
