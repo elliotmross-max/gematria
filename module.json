@@ -50,20 +50,11 @@
       },
       {
         "key": "metre_num",
-        "name": "Metre Numerator",
+        "name": "Metre",
         "type": "int",
         "min": 1,
-        "max": 64,
+        "max": 16,
         "default": 7,
-        "step": 1
-      },
-      {
-        "key": "metre_den",
-        "name": "Metre Denominator",
-        "type": "int",
-        "min": 1,
-        "max": 64,
-        "default": 8,
         "step": 1
       },
       {
@@ -72,15 +63,8 @@
         "type": "float",
         "min": 0,
         "max": 1,
-        "default": 0.5
-      },
-      {
-        "key": "output",
-        "name": "Output",
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "default": 0.5
+        "default": 0.5,
+        "step": 0.01
       },
       {
         "key": "echo_fb",
@@ -88,7 +72,8 @@
         "type": "float",
         "min": 0,
         "max": 1,
-        "default": 0.4
+        "default": 0.4,
+        "step": 0.01
       },
       {
         "key": "echo_tone",
@@ -96,7 +81,8 @@
         "type": "float",
         "min": 0,
         "max": 1,
-        "default": 0.5
+        "default": 0.5,
+        "step": 0.01
       },
       {
         "key": "echo_level",
@@ -104,7 +90,8 @@
         "type": "float",
         "min": 0,
         "max": 1,
-        "default": 0.8
+        "default": 0.8,
+        "step": 0.01
       },
       {
         "key": "reverb",
@@ -112,7 +99,20 @@
         "type": "float",
         "min": 0,
         "max": 1,
-        "default": 0.3
+        "default": 0.3,
+        "step": 0.01
+      },
+      {
+        "key": "rev_mode",
+        "name": "Reverb Mode",
+        "type": "enum",
+        "default": "Room",
+        "options": [
+          "Room",
+          "Plate",
+          "Hall",
+          "Spring"
+        ]
       },
       {
         "key": "rev_mid",
@@ -120,7 +120,8 @@
         "type": "float",
         "min": 0,
         "max": 1,
-        "default": 0.5
+        "default": 0.5,
+        "step": 0.01
       },
       {
         "key": "filt_type",
@@ -144,7 +145,8 @@
         "type": "float",
         "min": 0,
         "max": 1,
-        "default": 0.7
+        "default": 0.7,
+        "step": 0.01
       },
       {
         "key": "reso",
@@ -152,35 +154,25 @@
         "type": "float",
         "min": 0,
         "max": 1,
-        "default": 0.3
-      },
-      {
-        "key": "circuit",
-        "name": "Circuit",
-        "type": "enum",
-        "default": "Off",
-        "options": [
-          "Off",
-          "Slow",
-          "Fast"
-        ]
+        "default": 0.3,
+        "step": 0.01
       },
       {
         "key": "s1_src",
-        "name": "Slot 1 Source",
+        "name": "Mod Source",
         "type": "enum",
         "default": "None",
         "options": [
           "None",
-          "ClkA",
-          "ClkB",
-          "S/H",
-          "Env"
+          "LFO A",
+          "LFO B",
+          "Sample & Hold",
+          "Envelope Follower"
         ]
       },
       {
         "key": "s1_dst",
-        "name": "Slot 1 Destination",
+        "name": "Mod Target",
         "type": "enum",
         "default": "None",
         "options": [
@@ -199,15 +191,16 @@
       },
       {
         "key": "s1_amt",
-        "name": "Slot 1 Amount",
+        "name": "Mod Depth",
         "type": "float",
         "min": -1,
         "max": 1,
-        "default": 0.0
+        "default": 0.0,
+        "step": 0.01
       },
       {
         "key": "s2_dst",
-        "name": "Slot 2 Destination",
+        "name": "Mod Target 2",
         "type": "enum",
         "default": "None",
         "options": [
@@ -226,11 +219,85 @@
       },
       {
         "key": "s2_amt",
-        "name": "Slot 2 Amount",
+        "name": "Mod Depth 2",
         "type": "float",
         "min": -1,
         "max": 1,
-        "default": 0.0
+        "default": 0.0,
+        "step": 0.01
+      },
+      {
+        "key": "s3_src",
+        "name": "Mod Source 3",
+        "type": "enum",
+        "default": "None",
+        "options": [
+          "None",
+          "LFO A",
+          "LFO B",
+          "Sample & Hold",
+          "Envelope Follower"
+        ]
+      },
+      {
+        "key": "s3_dst",
+        "name": "Mod Target 3",
+        "type": "enum",
+        "default": "None",
+        "options": [
+          "None",
+          "Cutoff",
+          "Reso",
+          "EchoFb",
+          "EchoTone",
+          "EchoLevel",
+          "Reverb",
+          "RevMid",
+          "Mix",
+          "Swing",
+          "Output"
+        ]
+      },
+      {
+        "key": "s3_amt",
+        "name": "Mod Depth 3",
+        "type": "float",
+        "min": -1,
+        "max": 1,
+        "default": 0,
+        "step": 0.01
+      },
+      {
+        "key": "s4_src",
+        "name": "Mod Source 4",
+        "type": "enum",
+        "default": "None",
+        "options": [
+          "None",
+          "LFO A",
+          "LFO B",
+          "Sample & Hold",
+          "Envelope Follower"
+        ]
+      },
+      {
+        "key": "s4_dst",
+        "name": "Mod Target 4",
+        "type": "enum",
+        "default": "None",
+        "options": [
+          "None",
+          "Cutoff",
+          "Reso",
+          "EchoFb",
+          "EchoTone",
+          "EchoLevel",
+          "Reverb",
+          "RevMid",
+          "Mix",
+          "Swing",
+          "Output"
+        ]
       },
       {
         "key": "rev_bass",
@@ -238,7 +305,8 @@
         "type": "float",
         "min": 0,
         "max": 1,
-        "default": 0.5
+        "default": 0.5,
+        "step": 0.01
       },
       {
         "key": "rev_cross",
@@ -246,7 +314,8 @@
         "type": "float",
         "min": 0,
         "max": 1,
-        "default": 0.5
+        "default": 0.5,
+        "step": 0.01
       },
       {
         "key": "rev_treble",
@@ -254,19 +323,20 @@
         "type": "float",
         "min": 0,
         "max": 1,
-        "default": 0.5
+        "default": 0.5,
+        "step": 0.01
       },
       {
         "key": "s2_src",
-        "name": "Slot 2 Source",
+        "name": "Mod Source 2",
         "type": "enum",
         "default": "None",
         "options": [
           "None",
-          "ClkA",
-          "ClkB",
-          "S/H",
-          "Env"
+          "LFO A",
+          "LFO B",
+          "Sample & Hold",
+          "Envelope Follower"
         ]
       },
       {
@@ -299,28 +369,8 @@
         "type": "float",
         "min": 0,
         "max": 1,
-        "default": 0.0
-      },
-      {
-        "key": "link",
-        "name": "Filter Spread",
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "default": 0.0
-      },
-      {
-        "key": "sidechain",
-        "name": "Sidechain",
-        "type": "enum",
-        "default": "None",
-        "options": [
-          "None",
-          "ClkA",
-          "ClkB",
-          "S/H",
-          "Env"
-        ]
+        "default": 0.0,
+        "step": 0.01
       },
       {
         "key": "echo_type",
@@ -342,6 +392,15 @@
           "Tape Sketchpad",
           "Harmonic Reso"
         ]
+      },
+      {
+        "key": "s4_amt",
+        "name": "Mod Depth 4",
+        "type": "float",
+        "min": -1,
+        "max": 1,
+        "default": 0,
+        "step": 0.01
       }
     ]
   }
