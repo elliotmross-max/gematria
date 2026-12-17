@@ -353,7 +353,6 @@ void gematria_set_float(gematria_state_t *s, const char *key, float v)
     else if (!strcmp(key, "rev_treble")) s->p_rev_treble = v;
     else if (!strcmp(key, "predelay"))     s->p_predelay     = v;
     else if (!strcmp(key, "rev_mode"))     s->p_rev_mode     = (int)gm_clampf((float)v, 0.0f, 3.0f);
-    else if (!strcmp(key, "stereo"))       s->p_stereo       = (v != 0);
     else if (!strcmp(key, "hiss"))         s->p_hiss         = v;
     else if (!strcmp(key, "cutoff"))       s->p_cutoff       = v;
     else if (!strcmp(key, "reso"))         s->p_reso         = v;
@@ -403,6 +402,13 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
         if (v < 0) v = 0;
         if (v > 2) v = 2;
         s->p_shape = v;
+    } else if (!strcmp(key, "rev_mode")) {
+        s->p_rev_mode = (int)gm_clampf((float)v, 0.0f, 3.0f);
+    } else if (!strcmp(key, "stereo")) {
+        if (v < 0) v = 0;
+        if (v > 2) v = 2;
+        s->p_stereo = v;
+        s->p_rev_mode = (int)gm_clampf((float)v, 0.0f, 3.0f);
     } else if (!strcmp(key, "echo_type")) {
         s->p_echo_type = (int)gm_clampf((float)v, 0.0f, (float)(GM_ECHO_TYPES - 1));
     } else if (!strcmp(key, "pattern")) {
@@ -418,7 +424,6 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
         s->p_s1_src = v;
     } else if (!strcmp(key, "s1_dst")) {
         if (v < 0) v = 0;
-        if (v > 7) v = 7;
         s->p_s1_dst = (v >= 0 && v < GM_DST_COUNT) ? v : GM_DST_NONE;
     } else if (!strcmp(key, "s2_src")) {
         if (v < 0) v = 0;
@@ -426,7 +431,6 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
         s->p_s2_src = v;
     } else if (!strcmp(key, "s2_dst")) {
         if (v < 0) v = 0;
-        if (v > 7) v = 7;
         s->p_s2_dst = (v >= 0 && v < GM_DST_COUNT) ? v : GM_DST_NONE;
     } else if (!strcmp(key, "s3_src")) {
         s->p_s3_src = (int)gm_clampf((float)v, 0.0f, (float)(GM_SRC_COUNT - 1));
@@ -460,9 +464,9 @@ int gematria_write_effective(gematria_state_t *s, const char *key,
     else if (!strcmp(key, "echo_fb"))      return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_echo_fb);
     else if (!strcmp(key, "echo_tone"))    return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_echo_tone);
     else if (!strcmp(key, "echo_level"))   return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_echo_level);
-    else if (!strcmp(key, "reverb"))       return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_reverb);
-    else if (!strcmp(key, "rev_mid"))      return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_reverb_decay);
-    else if (!strcmp(key, "swing"))        return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_swing);
+    else if (!strcmp(key, "reverb"))       return snprintf(buf, (size_t)buf_len, "%.4f", (double)s->p_reverb);
+    else if (!strcmp(key, "rev_mid"))      return snprintf(buf, (size_t)buf_len, "%.4f", (double)s->p_reverb_decay);
+    else if (!strcmp(key, "swing"))        return snprintf(buf, (size_t)buf_len, "%.4f", (double)s->p_swing);
     return gematria_write_float(s, key, buf, buf_len);
 }
 

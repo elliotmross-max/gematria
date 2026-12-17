@@ -223,23 +223,22 @@ void set_param(void *instance, const char *key, const char *val)
                 p = q + 1;
                 const char *colon = strchr(p, ':');
                 if (!colon) break;
-                if (!strncmp(p, ":\"", 2)) {
+                if (colon[1] == '"') {
                     /* a string value: name it and let the setter match */
                     char v[48]; size_t vl = 0;
-                    const char *r = p + 2;
+                    const char *r = colon + 2;
                     while (*r && *r != '"' && vl < sizeof v - 1) v[vl++] = *r++;
                     v[vl] = '\0';
-                    if (gmt_is_int_key(k)) {
-                        char tmp[64];
-                        snprintf(tmp, sizeof tmp, "%s", v);
-                        set_param(inst, k, tmp);
-                    }
+                    set_param(inst, k, v);        /* int OR float: set_param routes */
+                    p = (*r == '"') ? r + 1 : r;  /* past the closing quote */
                 } else {
                     char tmp[48];
-                    snprintf(tmp, sizeof tmp, "%.6f", atof(colon + 1));
+                    const char *r = colon + 1;
+                    snprintf(tmp, sizeof tmp, "%.6f", atof(r));
                     set_param(inst, k, tmp);
+                    while (*r && *r != ',' && *r != '}') r++;
+                    p = r;                        /* past the number */
                 }
-                p = colon + 1;
             }
         }
         return;

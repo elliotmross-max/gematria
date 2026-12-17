@@ -124,14 +124,15 @@ fmt = {}
 g1 = []
 for k, opts in ENUMS.items():
     kinds = set()
-    for j, name in enumerate(opts):
-        i = new()
-        setp(i, k, name)
-        got = get(i, k)
-        DESTROY(i)
+    i = new()                      # ONE instance per key: the module's base
+    for j, name in enumerate(opts):  # table is a process static, so a fresh
+        setp(i, k, name)             # instance per option read back the last
+        got = get(i, k)              # write and every later option failed
+        
         if idx_of(k, got) != j:
             g1.append('%s: wrote %r, read %r' % (k, name, got))
         kinds.add('names' if got in opts else 'indices')
+    DESTROY(i)
     fmt[k] = '/'.join(sorted(kinds))
     if len(kinds) > 1:
         g1.append('%s: replies mix formats (%s)' % (k, fmt[k]))
