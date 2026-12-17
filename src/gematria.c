@@ -57,7 +57,7 @@ enum { GM_SRC_NONE = 0, GM_SRC_CLKA, GM_SRC_CLKB, GM_SRC_SH, GM_SRC_ENV,
 enum { GM_DST_NONE = 0,
        GM_DST_CUTOFF, GM_DST_RESO, GM_DST_ECHO_FB, GM_DST_ECHO_TONE,
        GM_DST_ECHO_LVL, GM_DST_REVERB, GM_DST_RV_DECAY, GM_DST_MIX,
-       GM_DST_SWING, GM_DST_OUTPUT,
+       GM_DST_SWING, GM_DST_OUTPUT, GM_DST_SWEEP,
        GM_DST_COUNT };
 
 typedef struct { int src; int dst; float depth; } gm_slot_t;
@@ -149,6 +149,7 @@ struct gematria_state_t {
     unsigned sh_seed;
     float add_echo_fb, add_echo_tone, add_echo_level, add_swing;
     float add_reverb, add_rv_decay, add_cutoff, add_reso, add_mix;
+    float add_sweep;
     float add_output;
 
     int   decoder;                          /* 0..4 Clean..Lost */
@@ -1051,7 +1052,9 @@ static void gm_filter(gematria_state_t *s, float *l, float *r, int frames)
     float fc = 180.0f * powf(28.0f,
                    gm_clampf(s->eff_cutoff * 0.85f + (1.0f - s->g_eff) * 0.15f,
                              0.0f, 1.0f));
-    fc *= exp2f(s->p_sweep * 3.0f * s->clk_a);          /* swept on the host clock */
+    /* The clocked sweep is a matrix destination now, so metres and tempo
+     * move the filter. */
+    fc *= exp2f((s->p_sweep + s->add_sweep) * 3.0f * s->clk_a);
     fc *= exp2f(s->p_dyn_sens * 4.0f * s->env_val);     /* opens with input level  */
     if (fc > 16500.0f) fc = 16500.0f;
     /* A low-pass fully down should be inaudible: 8 Hz is below the band
@@ -1179,6 +1182,7 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
         s->add_reso       = gm_mod_sum(s, GM_DST_RESO);
         s->add_mix        = gm_mod_sum(s, GM_DST_MIX);
         s->add_swing      = gm_mod_sum(s, GM_DST_SWING);
+        s->add_sweep      = gm_mod_sum(s, GM_DST_SWEEP);
         /* Output was offered as a destination with no sum behind it: the key
          * did nothing at all. */
         s->add_output     = gm_mod_sum(s, GM_DST_OUTPUT);

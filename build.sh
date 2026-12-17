@@ -17,7 +17,8 @@ docker run --rm -v "$PWD":/w -w /w "$IMAGE" bash -lc '
   aarch64-linux-gnu-nm -D --defined-only build/pack/gematria.so | awk "{print \$3}" | grep -qx move_audio_fx_init_v2 \
     || { echo "FATAL: move_audio_fx_init_v2 not exported" >&2; exit 1; }
   echo "OK: entry point is move_audio_fx_init_v2"
-  cp module.json build/pack/
+  [ -f src/help.json ] && cp src/help.json build/pack/
+cp module.json build/pack/
 '
 rm -rf dist/gematria dist/gematria-module.tar.gz
 mkdir -p dist/gematria

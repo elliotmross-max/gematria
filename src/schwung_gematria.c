@@ -70,6 +70,33 @@ static double g_host_rate = 44100.0;
 static double g_host_bpm  = 120.0;
 static const host_api_v1_t *g_host = NULL;
 
+/* The base values the host wrote, kept here rather than read back from the
+ * engine. A plain read must answer the BASE: while the matrix drives a
+ * parameter the engine holds the driven value, and answering with that makes
+ * the host believe the knob moved. MOONDS800 needed the same table. */
+#define GMT_BASE_MAX 64
+typedef struct { char key[24]; float val; unsigned char used; } gmt_base_t;
+static gmt_base_t g_base[GMT_BASE_MAX];
+
+static void gmt_put_base(const char *key, float v)
+{
+    for (int i = 0; i < GMT_BASE_MAX; i++) {
+        if (!g_base[i].used || !strcmp(g_base[i].key, key)) {
+            snprintf(g_base[i].key, sizeof g_base[i].key, "%s", key);
+            g_base[i].val = v;
+            g_base[i].used = 1;
+            return;
+        }
+    }
+}
+
+static int gmt_get_base(const char *key, float *out)
+{
+    for (int i = 0; i < GMT_BASE_MAX; i++)
+        if (g_base[i].used && !strcmp(g_base[i].key, key)) { *out = g_base[i].val; return 0; }
+    return -1;
+}
+
 typedef struct {
     gematria_state_t *engine;
     atomic_int        ready;
@@ -82,6 +109,9 @@ typedef struct {
 typedef struct { const char *key; const char *opts[16]; } gmt_enum_t;
 static const gmt_enum_t gmt_enums[] = {
     { "echo_div",  { "1/16","1/8","3/16","1/4","3/8","1/2" } },
+    { "echo_type",{ "Drum Multi-Tap","Chorus Analog","Flag Sweep","Studio Mod",
+                   "Reverse Mod","Dark BBD","Twin-Drum","Tube Reel","Multi-Head Tape",
+                   "Hybrid Cluster","Octave Reverse","Tape Sketchpad","Harmonic Reso" } },
     { "pattern",   { "Fwd","Rev","Pend","Step","Stutr" } },
     { "tape",      { "-12","-7","0","+7","+12" } },
     { "decoder",   { "Clean","Warm","Worn","Buried","Lost" } },
@@ -97,9 +127,13 @@ static const gmt_enum_t gmt_enums[] = {
     { "circuit",   { "Off","Clean","Tube","FET","VCA","Optical","Diode" } },
     { "s1_src",    { "None","LFO A","LFO B","Sample & Hold","Envelope Follower" } },
     { "rev_mode",  { "Room","Plate","Hall","Spring" } },
-    { "s1_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output" } },
+    { "s1_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep" } },
     { "s2_src",    { "None","LFO A","LFO B","Sample & Hold","Envelope Follower" } },
-    { "s2_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output" } },
+    { "s3_src",     { "None","LFO A","LFO B","Sample & Hold","Envelope Follower" } },
+    { "s3_dst",     { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep" } },
+    { "s4_src",     { "None","LFO A","LFO B","Sample & Hold","Envelope Follower" } },
+    { "s4_dst",     { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep" } },
+    { "s2_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep" } },
 };
 
 static const gmt_enum_t *gmt_find_enum(const char *key)
@@ -178,6 +212,43 @@ void set_param(void *instance, const char *key, const char *val)
 
     if (!inst || !inst->engine || !key || !val) return;
 
+    /* Bulk restore arrives as one JSON object, not a single value. */
+    if (!strcmp(key, "state")) {
+        for (int i = 0; i < GMT_BASE_MAX; i++) { (void)i; }
+        {
+            const char *p = val;
+            while ((p = strchr(p, '"')) != NULL) {
+                char k[24];
+                const char *q = ++p;
+                size_t kl = 0;
+                while (*q && *q != '"' && kl < sizeof k - 1) k[kl++] = *q++;
+                k[kl] = '\0';
+                if (*q != '"') break;
+                p = q + 1;
+                const char *colon = strchr(p, ':');
+                if (!colon) break;
+                if (!strncmp(p, ":\"", 2)) {
+                    /* a string value: name it and let the setter match */
+                    char v[48]; size_t vl = 0;
+                    const char *r = p + 2;
+                    while (*r && *r != '"' && vl < sizeof v - 1) v[vl++] = *r++;
+                    v[vl] = '\0';
+                    if (gmt_is_int_key(k)) {
+                        char tmp[64];
+                        snprintf(tmp, sizeof tmp, "%s", v);
+                        set_param(inst, k, tmp);
+                    }
+                } else {
+                    char tmp[48];
+                    snprintf(tmp, sizeof tmp, "%.6f", atof(colon + 1));
+                    set_param(inst, k, tmp);
+                }
+                p = colon + 1;
+            }
+        }
+        return;
+    }
+
     if (!strcmp(key, "midi")) {
         g_midi_out = (atoi(val) != 0) ? 1 : 0;
         return;
@@ -203,8 +274,10 @@ void set_param(void *instance, const char *key, const char *val)
             idx = (int)num;
         }
         gematria_set_int(inst->engine, key, idx);
+        gmt_put_base(key, (float)idx);
     } else {
         gematria_set_float(inst->engine, key, (float)atof(val));
+        gmt_put_base(key, (float)atof(val));
     }
 }
 
@@ -225,8 +298,29 @@ int get_param(void *instance, const char *key, char *buf, int buf_len)
         int n = snprintf(buf, (size_t)buf_len, "%s", GMT_UI_HIERARCHY);
         return (n < 0 || n >= buf_len) ? -1 : n;
     }
+    /* The whole self-contained state. Anything the host has written is in the
+     * base table; keys it never wrote fall back to the engine. Without this
+     * the host stores the fall-through as the entire state and every edit is
+     * lost on reload -- silently. */
+    if (!strcmp(key, "state")) {
+        int off = 0;
+        off += snprintf(buf + off, (size_t)(buf_len - off), "{");
+        for (int i = 0; i < GMT_BASE_MAX; i++) {
+            if (!g_base[i].used) continue;
+            int w = gmt_is_int_key(g_base[i].key)
+                ? snprintf(buf + off, (size_t)(buf_len - off), "%s\"%s\":%d",
+                           off > 1 ? "," : "", g_base[i].key,
+                           (int)(g_base[i].val < 0 ? g_base[i].val - 0.5f : g_base[i].val + 0.5f))
+                : snprintf(buf + off, (size_t)(buf_len - off), "%s\"%s\":%.4f",
+                           off > 1 ? "," : "", g_base[i].key, (double)g_base[i].val);
+            if (w < 0 || off + w >= buf_len) return -1;
+            off += w;
+        }
+        off += snprintf(buf + off, (size_t)(buf_len - off), "}");
+        return off;
+    }
 
-    if (!inst || !inst->engine) { buf[0] = '\0'; return 0; }
+    if (!inst || !inst->engine) return -1;   /* text reads as a value */
 
     /* A UI that wants the moving value asks for <key>:effective -- the plain
      * key answers the knob, deliberately, so read-after-write is stable. The
@@ -244,6 +338,17 @@ int get_param(void *instance, const char *key, char *buf, int buf_len)
         }
     }
 
+    /* The base first: that is what the knob holds. Fall back to the engine
+     * only for a key the host has never written. */
+    {
+        float b;
+        if (gmt_get_base(key, &b) == 0) {
+            int n = gmt_is_int_key(key)
+                ? snprintf(buf, (size_t)buf_len, "%d", (int)(b < 0 ? b - 0.5f : b + 0.5f))
+                : snprintf(buf, (size_t)buf_len, "%.4f", (double)b);
+            return (n < 0 || n >= buf_len) ? -1 : n;
+        }
+    }
     if (gmt_is_int_key(key)) {
         return gematria_write_int(inst->engine, key, buf, buf_len);
     }

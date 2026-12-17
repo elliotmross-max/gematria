@@ -45,7 +45,7 @@ static const char *const GMT_OPTS_S1_SRC[] = { "None", "LFO A", "LFO B", "Sample
 #define GMT_S1_SRC_ENVELOPE_FOLLOWER 4
 #define GMT_S1_SRC_COUNT 5
 
-static const char *const GMT_OPTS_S1_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "EchoTone", "EchoLevel", "Reverb", "RevMid", "Mix", "Swing", "Output", 0 };
+static const char *const GMT_OPTS_S1_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "EchoTone", "EchoLevel", "Reverb", "RevMid", "Mix", "Swing", "Output", "Sweep", 0 };
 #define GMT_S1_DST_NONE 0
 #define GMT_S1_DST_CUTOFF 1
 #define GMT_S1_DST_RESO 2
@@ -57,9 +57,10 @@ static const char *const GMT_OPTS_S1_DST[] = { "None", "Cutoff", "Reso", "EchoFb
 #define GMT_S1_DST_MIX 8
 #define GMT_S1_DST_SWING 9
 #define GMT_S1_DST_OUTPUT 10
-#define GMT_S1_DST_COUNT 11
+#define GMT_S1_DST_SWEEP 11
+#define GMT_S1_DST_COUNT 12
 
-static const char *const GMT_OPTS_S2_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "EchoTone", "EchoLevel", "Reverb", "RevMid", "Mix", "Swing", "Output", 0 };
+static const char *const GMT_OPTS_S2_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "EchoTone", "EchoLevel", "Reverb", "RevMid", "Mix", "Swing", "Output", "Sweep", 0 };
 #define GMT_S2_DST_NONE 0
 #define GMT_S2_DST_CUTOFF 1
 #define GMT_S2_DST_RESO 2
@@ -71,7 +72,8 @@ static const char *const GMT_OPTS_S2_DST[] = { "None", "Cutoff", "Reso", "EchoFb
 #define GMT_S2_DST_MIX 8
 #define GMT_S2_DST_SWING 9
 #define GMT_S2_DST_OUTPUT 10
-#define GMT_S2_DST_COUNT 11
+#define GMT_S2_DST_SWEEP 11
+#define GMT_S2_DST_COUNT 12
 
 static const char *const GMT_OPTS_S3_SRC[] = { "None", "LFO A", "LFO B", "Sample & Hold", "Envelope Follower", 0 };
 #define GMT_S3_SRC_NONE 0
@@ -81,7 +83,7 @@ static const char *const GMT_OPTS_S3_SRC[] = { "None", "LFO A", "LFO B", "Sample
 #define GMT_S3_SRC_ENVELOPE_FOLLOWER 4
 #define GMT_S3_SRC_COUNT 5
 
-static const char *const GMT_OPTS_S3_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "EchoTone", "EchoLevel", "Reverb", "RevMid", "Mix", "Swing", "Output", 0 };
+static const char *const GMT_OPTS_S3_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "EchoTone", "EchoLevel", "Reverb", "RevMid", "Mix", "Swing", "Output", "Sweep", 0 };
 #define GMT_S3_DST_NONE 0
 #define GMT_S3_DST_CUTOFF 1
 #define GMT_S3_DST_RESO 2
@@ -93,7 +95,8 @@ static const char *const GMT_OPTS_S3_DST[] = { "None", "Cutoff", "Reso", "EchoFb
 #define GMT_S3_DST_MIX 8
 #define GMT_S3_DST_SWING 9
 #define GMT_S3_DST_OUTPUT 10
-#define GMT_S3_DST_COUNT 11
+#define GMT_S3_DST_SWEEP 11
+#define GMT_S3_DST_COUNT 12
 
 static const char *const GMT_OPTS_S4_SRC[] = { "None", "LFO A", "LFO B", "Sample & Hold", "Envelope Follower", 0 };
 #define GMT_S4_SRC_NONE 0
@@ -103,7 +106,7 @@ static const char *const GMT_OPTS_S4_SRC[] = { "None", "LFO A", "LFO B", "Sample
 #define GMT_S4_SRC_ENVELOPE_FOLLOWER 4
 #define GMT_S4_SRC_COUNT 5
 
-static const char *const GMT_OPTS_S4_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "EchoTone", "EchoLevel", "Reverb", "RevMid", "Mix", "Swing", "Output", 0 };
+static const char *const GMT_OPTS_S4_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "EchoTone", "EchoLevel", "Reverb", "RevMid", "Mix", "Swing", "Output", "Sweep", 0 };
 #define GMT_S4_DST_NONE 0
 #define GMT_S4_DST_CUTOFF 1
 #define GMT_S4_DST_RESO 2
@@ -115,7 +118,8 @@ static const char *const GMT_OPTS_S4_DST[] = { "None", "Cutoff", "Reso", "EchoFb
 #define GMT_S4_DST_MIX 8
 #define GMT_S4_DST_SWING 9
 #define GMT_S4_DST_OUTPUT 10
-#define GMT_S4_DST_COUNT 11
+#define GMT_S4_DST_SWEEP 11
+#define GMT_S4_DST_COUNT 12
 
 static const char *const GMT_OPTS_S2_SRC[] = { "None", "LFO A", "LFO B", "Sample & Hold", "Envelope Follower", 0 };
 #define GMT_S2_SRC_NONE 0

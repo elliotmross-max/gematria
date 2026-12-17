@@ -589,5 +589,86 @@ int main(int argc, char **argv)
         }
     }
 
+
+    puts("\n== 12. STATE ROUND TRIP: set every enum option, save, restore, compare");
+    {
+        /* Each enum and the names the manifest declares, in manifest order. */
+        struct { const char *key; const char *opts[13]; } E[] = {
+          { "echo_div",  { "1/16","1/8","3/16","1/4","3/8","1/2", 0 } },
+          { "pattern",   { "Fwd","Rev","Pend","Step","Stutr", 0 } },
+          { "rev_mode",  { "Room","Plate","Hall","Spring", 0 } },
+          { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP",
+                           "GritHP","GritNotch","Hybrid", 0 } },
+          { "stereo",    { "Mono","Stereo","Stereo Wide", 0 } },
+          { "speed",     { "-12","-7","1x","+7","+12", 0 } },
+          { "s1_src",    { "None","LFO A","LFO B","Sample & Hold","Envelope Follower", 0 } },
+          { "s1_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel",
+                           "Reverb","RevMid","Mix","Swing","Output", 0 } },
+          { 0, { 0 } }
+        };
+        char state[4096];
+        int fails_before = fails;
+
+        /* 1. set every option of every enum by NAME, then read each back */
+        for (int e = 0; E[e].key; e++) {
+            for (int o = 0; E[e].opts[o]; o++) {
+                void *i = api->create_instance(".", "{}");
+                api->set_param(i, E[e].key, E[e].opts[o]);
+                char got[64] = {0};
+                int n = api->get_param(i, E[e].key, got, sizeof got);
+                CHECK(n > 0 && !strcmp(got, E[e].opts[o]),
+                      "%s=%s read back as \"%s\"", E[e].key, E[e].opts[o], got);
+                api->destroy_instance(i);
+            }
+        }
+
+        /* 2. full save -> fresh instance -> restore -> every key matches */
+        {
+            static const kv_t set[] = {
+                {"cutoff","0.8"},{"reso","0.6"},{"mix","0.3"},{"stereo","Stereo Wide"},
+                {"echo_div","1/4"},{"pattern","Rev"},{"speed","+7"},
+                {"rev_mode","Plate"},{"rattle","0.7"},{"filt_type","GritBP"},
+                {"s2_src","LFO B"},{"s2_dst","Cutoff"},{"s2_amt","-0.5"},
+            };
+            void *a = mk(set, sizeof set / sizeof set[0]);
+            int n = api->get_param(a, "state", state, sizeof state);
+            CHECK(n > 0 && state[0] == '{',
+                  "state read returned %d bytes starting \"%c\"", n, n > 0 ? state[0] : '?');
+            printf("     state: %.120s%s\n", state, strlen(state) > 120 ? "..." : "");
+
+            void *b = api->create_instance(".", "{}");
+            api->set_param(b, "state", state);
+
+            for (unsigned j = 0; j < sizeof set / sizeof set[0]; j++) {
+                char ga[64] = {0}, gb[64] = {0};
+                api->get_param(a, set[j].k, ga, sizeof ga);
+                api->get_param(b, set[j].k, gb, sizeof gb);
+                CHECK(!strcmp(ga, gb), "%s: saved \"%s\" restored as \"%s\"",
+                      set[j].k, ga, gb);
+            }
+            api->destroy_instance(a);
+            api->destroy_instance(b);
+        }
+
+        /* 3. an index-style blob must restore to the same values */
+        {
+            void *a = api->create_instance(".", "{}");
+            api->set_param(a, "echo_div", "3");
+            api->set_param(a, "rev_mode", "2");
+            char sa[64] = {0}, sb[64] = {0};
+            api->get_param(a, "echo_div", sa, sizeof sa);
+
+            void *b = api->create_instance(".", "{}");
+            api->set_param(b, "state", "{\"echo_div\":3,\"rev_mode\":2}");
+            api->get_param(b, "echo_div", sb, sizeof sb);
+            CHECK(!strcmp(sa, sb), "index blob: echo_div \"%s\" vs \"%s\"", sa, sb);
+            api->destroy_instance(a);
+            api->destroy_instance(b);
+        }
+
+        printf("   round trip: %s (%d checks failed)\n",
+               fails == fails_before ? "ok" : "<-- FAIL", fails - fails_before);
+    }
+
     return 0;
 }
