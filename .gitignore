@@ -23,3 +23,16 @@ echo-clicks-fix.diff
 read-pointer-fix.diff
 routing-and-dry-blend.diff
 gematria-filter-chain.patch
+audit.sh
+audit.txt
+finish.sh
+finish-report.txt
+fix-5b*.sh
+pitch-*.sh
+ring-crossfade.sh
+tape-speed.sh
+pattern-div-test.sh
+echo-fractional-offsets.py
+engine-fixes.sh
+*.diff
+*.patch
