@@ -441,6 +441,26 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
     gm_recompute(s);
 }
 
+/* The effective read: what the parameter is actually at, with the matrix's
+ * contribution included. Only the nine destinations the matrix sums into can
+ * differ from the knob -- everything else falls through to the plain read, so
+ * all 32 keys answer :effective. */
+int gematria_write_effective(gematria_state_t *s, const char *key,
+                             char *buf, int buf_len)
+{
+    if (!s || !key || !buf || buf_len <= 0) return -1;
+    if      (!strcmp(key, "cutoff"))       return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_cutoff);
+    else if (!strcmp(key, "reso"))         return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_reso);
+    else if (!strcmp(key, "mix"))          return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_mix);
+    else if (!strcmp(key, "echo_fb"))      return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_echo_fb);
+    else if (!strcmp(key, "echo_tone"))    return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_echo_tone);
+    else if (!strcmp(key, "echo_level"))   return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_echo_level);
+    else if (!strcmp(key, "reverb"))       return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_reverb);
+    else if (!strcmp(key, "rev_mid"))      return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_reverb_decay);
+    else if (!strcmp(key, "swing"))        return snprintf(buf, (size_t)buf_len, "%.4f", s->eff_swing);
+    return gematria_write_float(s, key, buf, buf_len);
+}
+
 int gematria_write_float(gematria_state_t *s, const char *key,
                          char *buf, int buf_len)
 {

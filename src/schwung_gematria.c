@@ -228,6 +228,22 @@ int get_param(void *instance, const char *key, char *buf, int buf_len)
 
     if (!inst || !inst->engine) { buf[0] = '\0'; return 0; }
 
+    /* A UI that wants the moving value asks for <key>:effective -- the plain
+     * key answers the knob, deliberately, so read-after-write is stable. The
+     * host asks by name first and falls back on a miss, so this is safe for a
+     * module that never heard of the suffix. */
+    {
+        size_t klen = strlen(key);
+        if (klen > 10 && !strcmp(key + klen - 10, ":effective")) {
+            char base[48];
+            size_t blen = klen - 10;
+            if (blen >= sizeof base) return -1;
+            memcpy(base, key, blen);
+            base[blen] = '\0';
+            return gematria_write_effective(inst->engine, base, buf, buf_len);
+        }
+    }
+
     if (gmt_is_int_key(key)) {
         return gematria_write_int(inst->engine, key, buf, buf_len);
     }

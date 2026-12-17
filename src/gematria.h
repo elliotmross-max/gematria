@@ -37,6 +37,8 @@ void  gematria_set_host_tempo(gematria_state_t *s, double bpm);
 /* Parameters: strings in, mirroring the manifest keys. */
 void  gematria_set_float(gematria_state_t *s, const char *key, float value);
 void  gematria_set_int(gematria_state_t *s, const char *key, int value);
+int   gematria_write_effective(gematria_state_t *s, const char *key,
+                               char *buf, int buf_len);
 int   gematria_write_float(gematria_state_t *s, const char *key,
                            char *buf, int buf_len);
 int   gematria_write_int(gematria_state_t *s, const char *key,
