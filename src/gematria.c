@@ -104,7 +104,10 @@ struct gematria_state_t {
     float rv_wet_prev;
     float rv_burst;      /* samples left in a shaken-tank burst */
     float rv_burst_amt;  /* how hard the tank was hit */
+    float p_rattle;      /* 0..1: Tank Rattle amount */
     unsigned rv_brs_seed;
+    float rv_thud_ph;    /* downward-pitching sine phase */
+    float rv_hp;          /* one-pole high-pass state */
 
     /* Sync: one LFO and one stepped source, on the clock. */
 
@@ -121,8 +124,9 @@ struct gematria_state_t {
     float p_cutoff, p_reso, p_sweep, p_link, p_dyn_sens;
     int   p_pitch_voice;
     float p_hiss;
-    float p_swing, p_mix, p_output, p_s1_amt, p_s2_amt;
+    float p_swing, p_mix, p_output, p_s1_amt, p_s2_amt, p_s3_amt, p_s4_amt;
     int   p_s1_src, p_s1_dst, p_s2_src, p_s2_dst;
+    int   p_s3_src, p_s3_dst, p_s4_src, p_s4_dst;   /* slots 3 and 4 */
     int   p_echo_div, p_pattern, p_tape, p_decoder, p_filt_type, p_order;
     int   p_speed;          /* 0 -12, 1 -7, 2 unity, 3 +7, 4 +12: ONE tape speed */
     float p_spread;         /* stereo: how far apart the two filter corners sweep */
@@ -272,12 +276,15 @@ gematria_state_t *gematria_create(double sample_rate)
     s->p_spread = 0.0f;                     /* no spread until Stereo and raised */
     s->p_echo_fb = 0.4f;  s->p_echo_tone = 0.5f; s->p_echo_level = 0.8f;
     s->p_reverb = 0.3f;   s->p_reverb_decay = 0.5f;
+    s->p_rattle = 0.5f;
     s->p_predelay = 0.0f; s->p_rev_mode = 0; s->p_stereo = 1;      s->p_cutoff = 0.7f;   s->p_reso = 0.3f;
     s->p_sweep = 0.0f;    s->p_link = 0.0f;   s->p_dyn_sens = 0.0f;
     s->p_filt_type = 0;    s->p_pitch_voice = 0; s->p_hiss = 0.0f;
     s->echo_rd_l = 0.0;   s->echo_rd_r = 0.0;  s->hiss_state = 12345u;
     s->p_s1_src = 0; s->p_s1_dst = 0; s->p_s1_amt = 0.0f;
     s->p_s2_src = 0; s->p_s2_dst = 0; s->p_s2_amt = 0.0f;
+    s->p_s3_src = 0; s->p_s3_dst = 0; s->p_s3_amt = 0.0f;
+    s->p_s4_src = 0; s->p_s4_dst = 0; s->p_s4_amt = 0.0f;
     s->p_mix   = 0.50f;
     s->host_bpm = 120.0f;      /* replaced by the host's tempo on load */
     s->p_output = 0.5f;
@@ -337,7 +344,7 @@ void gematria_set_float(gematria_state_t *s, const char *key, float v)
     else if (!strcmp(key, "reverb"))       s->p_reverb       = v;
     else if (!strcmp(key, "reverb_decay") || !strcmp(key, "rev_mid")) s->p_reverb_decay = v;
     else if (!strcmp(key, "rev_bass"))   s->p_rev_bass   = v;
-    else if (!strcmp(key, "rev_cross"))  s->p_rev_cross  = v;
+    else if (!strcmp(key, "rattle"))     s->p_rattle     = v;
     else if (!strcmp(key, "rev_treble")) s->p_rev_treble = v;
     else if (!strcmp(key, "predelay"))     s->p_predelay     = v;
     else if (!strcmp(key, "rev_mode"))     s->p_rev_mode     = (int)gm_clampf((float)v, 0.0f, 3.0f);
@@ -384,8 +391,7 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
     } else if (!strcmp(key, "metre_num")) {
         /* Metre is one knob now: the numerator sets the cycle, the
          * denominator follows as eighths. */
-        s->metre_num = (int)gm_clampf((float)v, 1.0f, 16.0f);
-        s->metre_den = 8;
+        s->metre_num = (int)gm_clampf((float)v, 1.0f, 64.0f);
     } else if (!strcmp(key, "metre_den")) {
         s->metre_den = (int)gm_clampf((float)v, 1.0f, 64.0f);
     } else if (!strcmp(key, "shape")) {
@@ -417,6 +423,18 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
         if (v < 0) v = 0;
         if (v > 7) v = 7;
         s->p_s2_dst = (v >= 0 && v < GM_DST_COUNT) ? v : GM_DST_NONE;
+    } else if (!strcmp(key, "s3_src")) {
+        s->p_s3_src = (int)gm_clampf((float)v, 0.0f, (float)(GM_SRC_COUNT - 1));
+    } else if (!strcmp(key, "s3_dst")) {
+        s->p_s3_dst = (v >= 0 && v < GM_DST_COUNT) ? v : GM_DST_NONE;
+    } else if (!strcmp(key, "s3_amt")) {
+        s->p_s3_amt = v;
+    } else if (!strcmp(key, "s4_src")) {
+        s->p_s4_src = (int)gm_clampf((float)v, 0.0f, (float)(GM_SRC_COUNT - 1));
+    } else if (!strcmp(key, "s4_dst")) {
+        s->p_s4_dst = (v >= 0 && v < GM_DST_COUNT) ? v : GM_DST_NONE;
+    } else if (!strcmp(key, "s4_amt")) {
+        s->p_s4_amt = v;
     } else {
         return;
     }
@@ -427,27 +445,22 @@ int gematria_write_float(gematria_state_t *s, const char *key,
                          char *buf, int buf_len)
 {
     if (!s || !key || !buf || buf_len <= 0) return -1;
-    if      (!strcmp(key, "echo_fb"))      return snprintf(buf, (size_t)buf_len, "%.4f", s->p_echo_fb);
-    else if (!strcmp(key, "echo_tone"))    return snprintf(buf, (size_t)buf_len, "%.4f", s->p_echo_tone);
-    else if (!strcmp(key, "echo_level"))   return snprintf(buf, (size_t)buf_len, "%.4f", s->p_echo_level);
-    else if (!strcmp(key, "reverb"))       return snprintf(buf, (size_t)buf_len, "%.4f", s->p_reverb);
-    else if (!strcmp(key, "reverb_decay") || !strcmp(key, "rev_mid"))
-        return snprintf(buf, (size_t)buf_len, "%.4f", s->p_reverb_decay);
-    else if (!strcmp(key, "rev_bass"))   return snprintf(buf, (size_t)buf_len, "%.4f", s->p_rev_bass);
-    else if (!strcmp(key, "rev_cross"))  return snprintf(buf, (size_t)buf_len, "%.4f", s->p_rev_cross);
-    else if (!strcmp(key, "rev_treble")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_rev_treble);
-    else if (!strcmp(key, "predelay"))     return snprintf(buf, (size_t)buf_len, "%.4f", s->p_predelay);
-    else if (!strcmp(key, "rev_mode"))     return snprintf(buf, (size_t)buf_len, "%d", s->p_rev_mode);
-    else if (!strcmp(key, "stereo"))       return snprintf(buf, (size_t)buf_len, "%d", s->p_stereo);
-    else if (!strcmp(key, "hiss"))         return snprintf(buf, (size_t)buf_len, "%.4f", s->p_hiss);
-    else if (!strcmp(key, "cutoff"))       return snprintf(buf, (size_t)buf_len, "%.4f", s->p_cutoff);
-    else if (!strcmp(key, "reso"))         return snprintf(buf, (size_t)buf_len, "%.4f", s->p_reso);
-    else if (!strcmp(key, "sweep_depth"))  return snprintf(buf, (size_t)buf_len, "%.4f", s->p_sweep);
-    else if (!strcmp(key, "link"))         return snprintf(buf, (size_t)buf_len, "%.4f", s->p_link);
-    else if (!strcmp(key, "dyn_sens"))     return snprintf(buf, (size_t)buf_len, "%.4f", s->p_dyn_sens);
-    else if (!strcmp(key, "mix"))          return snprintf(buf, (size_t)buf_len, "%.4f", s->p_mix);
-    else if (!strcmp(key, "s1_amt"))       return snprintf(buf, (size_t)buf_len, "%.4f", s->p_s1_amt);
-    else if (!strcmp(key, "s2_amt"))       return snprintf(buf, (size_t)buf_len, "%.4f", s->p_s2_amt);
+    if  (!strcmp(key, "mix")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_mix);
+    else if  (!strcmp(key, "echo_fb")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_echo_fb);
+    else if  (!strcmp(key, "echo_tone")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_echo_tone);
+    else if  (!strcmp(key, "echo_level")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_echo_level);
+    else if  (!strcmp(key, "reverb")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_reverb);
+    else if  (!strcmp(key, "rev_mid")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_reverb_decay);
+    else if  (!strcmp(key, "cutoff")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_cutoff);
+    else if  (!strcmp(key, "reso")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_reso);
+    else if  (!strcmp(key, "s1_amt")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_s1_amt);
+    else if  (!strcmp(key, "s2_amt")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_s2_amt);
+    else if  (!strcmp(key, "s3_amt")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_s3_amt);
+    else if  (!strcmp(key, "rev_bass")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_rev_bass);
+    else if  (!strcmp(key, "rev_treble")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_rev_treble);
+    else if  (!strcmp(key, "predelay")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_predelay);
+    else if  (!strcmp(key, "s4_amt")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_s4_amt);
+    else if  (!strcmp(key, "rattle")) return snprintf(buf, (size_t)buf_len, "%.4f", s->p_rattle);
     return -1;
 }
 
@@ -455,21 +468,22 @@ int gematria_write_int(gematria_state_t *s, const char *key,
                        char *buf, int buf_len)
 {
     if (!s || !key || !buf || buf_len <= 0) return -1;
-    if      (!strcmp(key, "echo_div"))  return snprintf(buf, (size_t)buf_len, "%d", s->p_echo_div);
-    else if (!strcmp(key, "echo_type")) return snprintf(buf, (size_t)buf_len, "%d", s->p_echo_type);
-    else if (!strcmp(key, "pattern"))   return snprintf(buf, (size_t)buf_len, "%d", s->p_pattern);
-    else if (!strcmp(key, "tape"))      return snprintf(buf, (size_t)buf_len, "%d", s->p_tape);
-    else if (!strcmp(key, "decoder"))   return snprintf(buf, (size_t)buf_len, "%d", s->p_decoder);
-    else if (!strcmp(key, "pitch_voice")) return snprintf(buf, (size_t)buf_len, "%d", s->p_pitch_voice);
-    else if (!strcmp(key, "filt_type")) return snprintf(buf, (size_t)buf_len, "%d", s->p_filt_type);
-    else if (!strcmp(key, "order"))     return snprintf(buf, (size_t)buf_len, "%d", s->p_order);
-    else if (!strcmp(key, "shape"))     return snprintf(buf, (size_t)buf_len, "%d", s->p_shape);
-    else if (!strcmp(key, "s1_src"))    return snprintf(buf, (size_t)buf_len, "%d", s->p_s1_src);
-    else if (!strcmp(key, "s1_dst"))    return snprintf(buf, (size_t)buf_len, "%d", s->p_s1_dst);
-    else if (!strcmp(key, "s2_src"))    return snprintf(buf, (size_t)buf_len, "%d", s->p_s2_src);
-    else if (!strcmp(key, "s2_dst"))    return snprintf(buf, (size_t)buf_len, "%d", s->p_s2_dst);
-    else if (!strcmp(key, "metre_num")) return snprintf(buf, (size_t)buf_len, "%d", s->metre_num);
-    else if (!strcmp(key, "metre_den")) return snprintf(buf, (size_t)buf_len, "%d", s->metre_den);
+    if  (!strcmp(key, "echo_div")) return snprintf(buf, (size_t)buf_len, "%d", s->p_echo_div);
+    else if  (!strcmp(key, "pattern")) return snprintf(buf, (size_t)buf_len, "%d", s->p_pattern);
+    else if  (!strcmp(key, "metre_num")) return snprintf(buf, (size_t)buf_len, "%d", s->metre_num);
+    else if  (!strcmp(key, "rev_mode")) return snprintf(buf, (size_t)buf_len, "%d", s->p_rev_mode);
+    else if  (!strcmp(key, "filt_type")) return snprintf(buf, (size_t)buf_len, "%d", s->p_filt_type);
+    else if  (!strcmp(key, "s1_src")) return snprintf(buf, (size_t)buf_len, "%d", s->p_s1_src);
+    else if  (!strcmp(key, "s1_dst")) return snprintf(buf, (size_t)buf_len, "%d", s->p_s1_dst);
+    else if  (!strcmp(key, "s2_dst")) return snprintf(buf, (size_t)buf_len, "%d", s->p_s2_dst);
+    else if  (!strcmp(key, "s3_src")) return snprintf(buf, (size_t)buf_len, "%d", s->p_s3_src);
+    else if  (!strcmp(key, "s3_dst")) return snprintf(buf, (size_t)buf_len, "%d", s->p_s3_dst);
+    else if  (!strcmp(key, "s4_src")) return snprintf(buf, (size_t)buf_len, "%d", s->p_s4_src);
+    else if  (!strcmp(key, "s4_dst")) return snprintf(buf, (size_t)buf_len, "%d", s->p_s4_dst);
+    else if  (!strcmp(key, "s2_src")) return snprintf(buf, (size_t)buf_len, "%d", s->p_s2_src);
+    else if  (!strcmp(key, "stereo")) return snprintf(buf, (size_t)buf_len, "%d", s->p_stereo);
+    else if  (!strcmp(key, "speed")) return snprintf(buf, (size_t)buf_len, "%d", s->p_speed);
+    else if  (!strcmp(key, "echo_type")) return snprintf(buf, (size_t)buf_len, "%d", s->p_echo_type);
     return -1;
 }
 
@@ -587,7 +601,9 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
             /* A shaken tank is an event, not a wash: strike it on the beat. */
             if (s->p_rev_mode == 3 && s->eff_reverb > 0.0001f) {
                 s->rv_burst = (float)(0.045f * s->sr);
-                s->rv_burst_amt = 0.5f * s->eff_reverb;
+                s->rv_burst_amt = s->p_rattle * s->eff_reverb;
+                s->rv_thud_ph = 0.0f;      /* the metal thud, not just noise */
+                s->rv_hp = 0.0f;
             }
             s->echo_idx += 1;
             if ((int)s->echo_idx >= s->metre) s->echo_idx = 0;
@@ -753,9 +769,26 @@ static void gm_reverb(gematria_state_t *s, float *l, float *r, int frames)
         for (n = 0; n < frames && s->rv_burst > 0.0f; n++) {
             s->rv_brs_seed = s->rv_brs_seed * 1664525u + 1013904223u;
             float nz = ((float)((s->rv_brs_seed >> 8) & 0xFFFFu) / 65536.0f) * 2.0f - 1.0f;
+
             float env = s->rv_burst / (0.045f * s->sr);      /* decays to zero */
-            l[n] += nz * s->rv_burst_amt * env;
-            r[n] += nz * s->rv_burst_amt * env * 0.9f;       /* slight stereo skew */
+            /* the thud: a sine dropping from 400 Hz to 80 Hz over the burst,
+             * which is what makes this read as a struck tank rather than a
+             * noise gate */
+            float f0 = 80.0f + 320.0f * env;
+            s->rv_thud_ph += f0 * s->sr_inv;
+            if (s->rv_thud_ph >= 1.0f) s->rv_thud_ph -= 1.0f;
+            float thud = sinf(s->rv_thud_ph * GM_TWO_PI) * 0.6f;
+
+            float hit = (nz * 0.7f + thud) * env * s->rv_burst_amt;
+
+            /* one-pole high-pass at ~350 Hz: the tank boom must not reach the
+             * sub, which is what the dub crash leans on */
+            float a = 1.0f - expf(-GM_TWO_PI * 350.0f * s->sr_inv);
+            s->rv_hp += a * (hit - s->rv_hp);
+            hit -= s->rv_hp;
+
+            l[n] += hit;
+            r[n] += hit * 0.9f;                              /* slight stereo skew */
             s->rv_burst -= 1.0f;
         }
     }
@@ -908,6 +941,28 @@ static float gm_mod_sum(const gematria_state_t *s, int dst)
             default:          v = 0.0f;         break;
         }
         total += gm_clampf(s->p_s2_amt, -1.0f, 1.0f) * v;
+    }
+
+    /* Slots 3 and 4: same shape, so four routings are live at once. */
+    if (s->p_s3_dst == dst && s->p_s3_src != GM_SRC_NONE) {
+        switch (s->p_s3_src) {
+            case GM_SRC_CLKA: v = s->clk_a;     break;
+            case GM_SRC_CLKB: v = s->clk_b;     break;
+            case GM_SRC_SH:   v = s->sh_slewed; break;
+            case GM_SRC_ENV:  v = s->env_val;   break;
+            default:          v = 0.0f;         break;
+        }
+        total += gm_clampf(s->p_s3_amt, -1.0f, 1.0f) * v;
+    }
+    if (s->p_s4_dst == dst && s->p_s4_src != GM_SRC_NONE) {
+        switch (s->p_s4_src) {
+            case GM_SRC_CLKA: v = s->clk_a;     break;
+            case GM_SRC_CLKB: v = s->clk_b;     break;
+            case GM_SRC_SH:   v = s->sh_slewed; break;
+            case GM_SRC_ENV:  v = s->env_val;   break;
+            default:          v = 0.0f;         break;
+        }
+        total += gm_clampf(s->p_s4_amt, -1.0f, 1.0f) * v;
     }
     return gm_clampf(total, -1.0f, 1.0f);
 }

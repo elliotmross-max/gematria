@@ -193,8 +193,12 @@ void set_param(void *instance, const char *key, const char *val)
          * atoi("Cutoff") is 0, which is NONE for every enum here. Only fall
          * back to atoi for something that really is numeric. */
         if (idx < 0) {
+            /* The host writes an enum as its index ("2") and a float with six
+             * decimals ("0.500000"). strtol stops at the dot, so every float
+             * written numerically was being dropped -- and the chain's
+             * recorder only records a write that lands. strtod takes both. */
             char *end = NULL;
-            long num = strtol(val, &end, 10);
+            double num = strtod(val, &end);
             if (end == val || (end && *end)) return;   /* not a name, not a number */
             idx = (int)num;
         }

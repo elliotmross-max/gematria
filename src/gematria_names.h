@@ -155,6 +155,6 @@ static const char *const GMT_OPTS_ECHO_TYPE[] = { "Drum Multi-Tap", "Chorus Anal
 #define GMT_ECHO_TYPE_HARMONIC_RESO 12
 #define GMT_ECHO_TYPE_COUNT 13
 
-static const char *const GMT_INT_KEYS[] = { "echo_div", "pattern", "metre_num", "rev_mode", "filt_type", "s1_src", "s1_dst", "s2_dst", "s3_src", "s3_dst", "s4_src", "s4_dst", "s2_src", "stereo", "speed", "echo_type", 0 };
+static const char *const GMT_INT_KEYS[] = { "echo_div", "pattern", "metre_num", "metre_den", "rev_mode", "filt_type", "s1_src", "s1_dst", "s2_dst", "s3_src", "s3_dst", "s4_src", "s4_dst", "s2_src", "stereo", "speed", "echo_type", 0 };
 
 #endif
