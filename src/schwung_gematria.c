@@ -113,27 +113,19 @@ static const gmt_enum_t gmt_enums[] = {
                    "Reverse Mod","Dark BBD","Twin-Drum","Tube Reel","Multi-Head Tape",
                    "Hybrid Cluster","Octave Reverse","Tape Sketchpad","Harmonic Reso" } },
     { "pattern",   { "Fwd","Rev","Pend","Step","Stutr" } },
-    { "tape",      { "-12","-7","0","+7","+12" } },
     { "decoder",   { "Clean","Warm","Worn","Buried","Lost" } },
-    /* The engine reads gm_pit_ratio(p_pitch_voice - 1), so index 1 is the
-     * first ratio. Off is index 0 and never reaches the resampler. */
-    { "pitch_voice", { "Off","-12","-7","+7","+12" } },
     { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP","GritHP","GritNotch","Hybrid" } },
-    { "order",     { "Pre","Post" } },
     { "stereo",    { "Mono","Stereo","Stereo Wide" } },
     { "speed",     { "-12","-7","1x","+7","+12" } },
-    { "speed",     { "-12","-7","1x","+7","+12" } },
-    { "shape",     { "Sine","Tri","Square" } },
-    { "circuit",   { "Off","Clean","Tube","FET","VCA","Optical","Diode" } },
     { "s1_src",    { "None","LFO A","LFO B","Sample & Hold","Envelope Follower" } },
     { "rev_mode",  { "Room","Plate","Hall","Spring" } },
-    { "s1_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep" } },
+    { "s1_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep","Echo Time","Clock","Speed" } },
     { "s2_src",    { "None","LFO A","LFO B","Sample & Hold","Envelope Follower" } },
     { "s3_src",     { "None","LFO A","LFO B","Sample & Hold","Envelope Follower" } },
-    { "s3_dst",     { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep" } },
+    { "s3_dst",     { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep","Echo Time","Clock","Speed" } },
     { "s4_src",     { "None","LFO A","LFO B","Sample & Hold","Envelope Follower" } },
-    { "s4_dst",     { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep" } },
-    { "s2_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep" } },
+    { "s4_dst",     { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep","Echo Time","Clock","Speed" } },
+    { "s2_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep","Echo Time","Clock","Speed" } },
 };
 
 static const gmt_enum_t *gmt_find_enum(const char *key)
@@ -150,6 +142,10 @@ static int gmt_is_int_key(const char *key)
 
 void *create_instance(const char *module_dir, const char *config_json)
 {
+    /* The base table is a file-level static, so a second instance would
+     * inherit the first one's values: gate 1 read back the PREVIOUS write's
+     * index whenever the host set a knob on a fresh instance. */
+    memset(g_base, 0, sizeof g_base);
     gmt_instance_t *inst;
 
     (void)module_dir;
@@ -253,11 +249,11 @@ void set_param(void *instance, const char *key, const char *val)
         g_midi_out = (atoi(val) != 0) ? 1 : 0;
         return;
     }
-    if (gmt_is_int_key(key)) {
+    if (gmt_find_enum(key) || !strcmp(key, "metre_num") || !strcmp(key, "metre_den")) {
         const gmt_enum_t *e = gmt_find_enum(key);
         int idx = -1;
         if (e) {   /* name first: Tape's "0" is a name, not index 0 */
-            for (int i = 0; i < 16 && e->opts[i]; i++)
+            for (int i = 0; i < 16 && e->opts[i]; i++)   /* opts[16], was 8 */
                 if (!strcmp(val, e->opts[i])) { idx = i; break; }
         }
         /* A name that matches nothing must not become index 0 by accident:
@@ -275,6 +271,9 @@ void set_param(void *instance, const char *key, const char *val)
         }
         gematria_set_int(inst->engine, key, idx);
         gmt_put_base(key, (float)idx);
+        { float chk=-1; int haschk = (gmt_get_base(key,&chk)==0);
+          fprintf(stderr, "DBG_PUT key=%s val=%s idx=%d base=%d %.1f\n",
+                  key, val, idx, haschk, chk); }
     } else {
         gematria_set_float(inst->engine, key, (float)atof(val));
         gmt_put_base(key, (float)atof(val));
@@ -343,14 +342,19 @@ int get_param(void *instance, const char *key, char *buf, int buf_len)
     {
         float b;
         if (gmt_get_base(key, &b) == 0) {
-            int n = gmt_is_int_key(key)
-                ? snprintf(buf, (size_t)buf_len, "%d", (int)(b < 0 ? b - 0.5f : b + 0.5f))
-                : snprintf(buf, (size_t)buf_len, "%.4f", (double)b);
+            /* The TYPE decides the format, and the engine is the authority: a
+             * key its int reader knows is an enum, everything else is a float.
+             * Guessing from the wrapper's own table is what made echo_type
+             * read 0.0000 for all thirteen of its options. */
+            if (gematria_write_int(inst->engine, key, buf, buf_len) >= 0)
+                return (int)strlen(buf);
+            int n = snprintf(buf, (size_t)buf_len, "%.4f", (double)b);
             return (n < 0 || n >= buf_len) ? -1 : n;
         }
     }
-    if (gmt_is_int_key(key)) {
-        return gematria_write_int(inst->engine, key, buf, buf_len);
+    {
+        int r = gematria_write_int(inst->engine, key, buf, buf_len);
+        if (r >= 0) return r;
     }
     return gematria_write_float(inst->engine, key, buf, buf_len);
 }

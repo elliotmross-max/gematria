@@ -58,6 +58,7 @@ enum { GM_DST_NONE = 0,
        GM_DST_CUTOFF, GM_DST_RESO, GM_DST_ECHO_FB, GM_DST_ECHO_TONE,
        GM_DST_ECHO_LVL, GM_DST_REVERB, GM_DST_RV_DECAY, GM_DST_MIX,
        GM_DST_SWING, GM_DST_OUTPUT, GM_DST_SWEEP,
+       GM_DST_ECHO_TIME, GM_DST_CLOCK, GM_DST_SPEED,
        GM_DST_COUNT };
 
 typedef struct { int src; int dst; float depth; } gm_slot_t;
@@ -150,6 +151,7 @@ struct gematria_state_t {
     float clk_a_step, clk_b_step;   /* per-block phase step, applied per frame */
     unsigned sh_seed;
     float add_echo_fb, add_echo_tone, add_echo_level, add_swing;
+    float add_echo_time, add_clock, add_speed;
     float add_reverb, add_rv_decay, add_cutoff, add_reso, add_mix;
     float add_sweep;
     float add_output;
@@ -580,13 +582,18 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
     if (di < 0) di = 0; if (di > 5) di = 5;
     float bpm = (s->host_bpm > 1.0f) ? s->host_bpm : 120.0f;
     float beat = 60.0f / bpm;
-    float t = beat * div_beat[di] / speed;             /* seconds */
+    /* Echo Time is a destination: the division still picks the note, and the
+     * matrix scales it, so a slot can stretch and compress the delay. */
+    float tscale = exp2f(s->add_echo_time * 2.0f);
+    float t = beat * div_beat[di] * tscale / speed;    /* seconds */
     /* One speed sets both: a faster capstan shortens the gap between
      * repeats and raises the pitch of what is already on the tape. */
     static const float speed_ratio[5] = { 0.5f, 0.666667f, 1.0f, 1.5f, 2.0f };
     int si = s->p_speed;
     if (si < 0) si = 0; if (si > 4) si = 4;
-    float tps = speed_ratio[si];
+    /* Speed is a destination: the tape ratio itself glides, the way a
+     * capstan does, instead of stepping between five positions. */
+    float tps = speed_ratio[si] * exp2f(s->add_speed);
     t = t / tps;
     unsigned d = (unsigned)(t * s->sr);
     if (d < 32u) d = 32u;
@@ -895,7 +902,9 @@ static void gm_mod_run(gematria_state_t *s, float in_level, int frames)
 
     /* A is the fast clock, B the slow one; both derive from the host tempo
      * and the selected metre, so they stay locked to the grid. */
-    float a_hz = 1.0f / (beat * ((float)s->metre * 0.5f));
+    /* Clock is a destination: it scales the metre-derived rate, so a slot can
+     * push the pattern walk faster or slower without a fractional metre. */
+    float a_hz = exp2f(s->add_clock * 2.0f) / (beat * ((float)s->metre * 0.5f));
     float b_hz = a_hz / (2.0f + s->eff_swing * 6.0f);
     float af = 1.0f - expf(-a_hz * (float)frames * s->sr_inv);
     float bf = 1.0f - expf(-b_hz * (float)frames * s->sr_inv);
@@ -1201,6 +1210,9 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
         s->add_reso       = gm_mod_sum(s, GM_DST_RESO);
         s->add_mix        = gm_mod_sum(s, GM_DST_MIX);
         s->add_swing      = gm_mod_sum(s, GM_DST_SWING);
+        s->add_echo_time  = gm_mod_sum(s, GM_DST_ECHO_TIME);
+        s->add_clock      = gm_mod_sum(s, GM_DST_CLOCK);
+        s->add_speed      = gm_mod_sum(s, GM_DST_SPEED);
         s->add_sweep      = gm_mod_sum(s, GM_DST_SWEEP);
         /* Output was offered as a destination with no sum behind it: the key
          * did nothing at all. */
