@@ -1,6 +1,6 @@
 # Gematria
 
-A clocked echo, a four-mode reverb and a dual filter for Ableton Move, as a
+A clocked echo, a three-space reverb and a dual filter for Ableton Move, as a
 [Schwung](https://github.com/charlesvestal/schwung) audio FX.
 
 **Status: gates 1, 2 and 3 all pass. Parameter locks are untested on hardware.**
@@ -24,7 +24,7 @@ you are playing.
 
 Figure 1. Three stages in series; the modulation matrix reaches all of them.
 
-## The four pages
+## The Panel
 
 A page holds eight knobs. That is the host grid, not a limit of the instrument.
 
@@ -52,7 +52,7 @@ repeats the same tap in place.
 Set 7 over 8 and the echo walks across a 4/4 bar, realigning every second bar.
 That drift is the point: the repeats stop agreeing with the bar.
 
-**Speed** transposes in five authorised positions, -12, -7, unity, +7 and +12
+**Speed** transposes in nine authorised positions, -12, -7, unity, +7 and +12
 semitones, with no continuous pitch drift.
 
 **Echo Type** chooses one of thirteen voices, from Drum Multi-Tap through the
@@ -71,13 +71,12 @@ rate as its middle.
 
 | Mode | What it is |
 |---|---|
-| **Room** | Short, tight, non-commensurate delays. The smallest of the four. |
+| **Room** | Short, tight, non-commensurate delays. The smallest of the three. |
 | **Plate** | Dense and bright, with the longest diffusion. |
 | **Hall** | Long delays, dark damping, the biggest space. |
-| **Spring** | A tank rattle injected on every clock step: a metal tick, a spring chirp and a chassis thump, each with its own pitch drift and a high-pass, so it rattles rather than rings. |
 
 **Bass Decay** and **Mid Decay** are independent. **Treble Damp** is absorption,
-down for dark and up for bright. **Tank Rattle** sets how hard Spring is shaken.
+down for dark and up for bright. **Thunder** sets how hard the tank is struck.
 
 ## The matrix
 
@@ -100,7 +99,7 @@ the background, with no extra knob.
 
 1. Play with the defaults: mix 0.5, echo 1/8, reverb 30 per cent.
 2. **Pattern** to Pend, **Metre Numerator** to 5. The echo starts walking against the grid.
-3. **Reverb Mode** to Spring, **Tank Rattle** up. Every clock step shakes the tank.
+3. **Reverb Mode** to Plate, **Thunder** up. Every clock step shakes the tank.
 4. Matrix page: **Mod Source** to Sample & Hold, **Mod Target** to Cutoff, then raise **Mod Depth**. The filter steps in rhythm.
 5. **Mod Source** to Envelope Follower, **Mod Target** to Echo Feedback, **Mod Depth** about 0.3. The echo tightens as you dig in.
 
