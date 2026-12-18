@@ -30,6 +30,26 @@ INK = RGBColor(0x1A, 0x1A, 0x1A)
 GREY = RGBColor(0x78, 0x76, 0x6F)
 
 
+def grid_cells(name, cols, rows):
+    """Crop a plate into its cells. All three plates are clean grids at
+    1536x1024, so the divisions are exact and need no eyeballing."""
+    src = os.path.join(IMG, name)
+    if not os.path.exists(src):
+        return []
+    im = PILImage.open(src).convert('RGB')
+    w, h = im.size
+    cw, ch = w // cols, h // rows
+    out = os.path.join(IMG, '_cells')
+    os.makedirs(out, exist_ok=True)
+    paths = []
+    for r in range(rows):
+        for c in range(cols):
+            cp = os.path.join(out, '%s_%d_%d.png' % (name[:-4], r, c))
+            im.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch)).save(cp)
+            paths.append(cp)
+    return paths
+
+
 def icon_cells():
     """Crop docs/img/icon-panel.png into its five cells: the emblem at the
     top, then the four dividers in a row. One source image, five placements,
@@ -124,46 +144,59 @@ def numbered(d, items):
 
 def build():
     d = base()
+    _cover = os.path.join(IMG, 'collage.png')
+    if os.path.exists(_cover):
+        fig(d, 'collage.png', '')
     h1(d, 'Gematria')
-    p(d, 'Clocked echo, four-mode reverb and dual filter for Ableton Move. A Schwung audio FX.')
-    fig(d, 'chain.png', 'Figure 1. Three stages in series; the modulation matrix reaches all of them.')
-    p(d, 'Gematria is a delay-first effect. The echo is the instrument, the reverb gives it a room, and the filter shapes what reaches both. There are four pages of eight knobs, plus a matrix that can drive any of them from an LFO, a stepped sample and hold, or the level of what you are playing.')
-    p(d, 'Mix sets dry against wet. Output stays at full.', italic=True)
+    p(d, 'Clocked echo, three-space reverb and dual filter for Ableton Move. A Schwung audio FX.')
+    fig(d, 'chain.png', 'Figure 1. Three stages in series; the matrix reaches all of them.')
+    p(d, 'Gematria is a delay-first effect. The echo is the instrument, the reverb gives it a room, and the filter shapes what reaches both. There are four pages of eight knobs, plus a matrix of four slots that can drive any of them from an LFO, a stepped sample and hold, or the level of what you are playing.')
+    p(d, 'Mix sets dry against wet. There is no output trim: the effect is unity at every mix position.', italic=True)
 
-    h2(d, 'The echo')
+    h2(d, 'The Pulse')
     p(d, 'Division sets the repeat spacing against the host tempo: 1/16, 1/8, 3/16, 1/4, 3/8 or 1/2. It is locked to the grid, so there is no tempo knob. Pattern decides what happens to each successive repeat: Fwd in order, Rev backwards, Pend back and forth, Step takes every other one, Stutr repeats the same tap in place.')
-    p(d, 'Metre Numerator and Denominator set the cycle length in eighths. Set 7 over 8 and the echo walks across a 4/4 bar, realigning every second bar. That drift is the point: the repeats stop agreeing with the bar. Speed transposes in five authorised positions, -12, -7, unity, +7 and +12 semitones, with no continuous drift.')
+    p(d, 'Num and Den set the cycle length in eighths. Set 7 over 8 and the echo walks across a 4/4 bar, realigning every second bar. That drift is the point: the repeats stop agreeing with the bar.')
+    p(d, 'Speed runs at 45 for the sharpest repeats, or 33 for the long ones. The five positions between those two speeds transpose by tape ratio, -12, -7, unity, +7 and +12 semitones, with no continuous drift.')
     p(d, 'Echo Type chooses one of thirteen voices, from Drum Multi-Tap through the BBD and tape emulations to Octave Reverse and Harmonic Reso. A type changes the tap structure and the feedback path, not just the tone. Tone damps the repeats, Level sets how much reaches the output, and Feedback decides how long the tail runs, capped below the stability point so nothing sustains forever.')
 
     d.add_page_break()
-    h1(d, 'The four pages')
+    _d = grid_cells('alien.png', 4, 3)
+    if len(_d) > 0:
+        fig(d, '_cells/alien_0_0.png', '')
+    h1(d, 'The Panel')
     fig(d, 'pages.png', 'Figure 2. Each page holds eight controls, as drawn.')
-    p(d, 'Filter holds filter type, cutoff, resonance, stereo width, mix, then slot 1 of the matrix. Chop holds echo division and type, pattern, metre, speed, then slot 2. Space holds echo tone, level and feedback, reverb amount and mode, bass and mid decay, and tank rattle. Matrix holds the depth of slot 2, slots 3 and 4 complete, and treble damp.')
+    p(d, 'Filter holds Filter Type, Cutoff, Resonance, the width control, Mix, then slot 1 of the matrix. Chop holds echo Division and Type, Pattern, the metre pair, Speed, then slot 2. Space holds echo Tone, Level and Feedback, Reverb amount and Mode, then Bass Decay, Mid Decay and Thunder. Matrix holds slot 2 depth, slots 3 and 4 complete, and Treble Damp.')
     p(d, 'Every control needs a page and a reachable setter. Both failures look identical on the panel: a knob that renders and snaps back to zero.', italic=True)
 
     d.add_page_break()
-    h1(d, 'The reverb')
+    _d = grid_cells('alien.png', 4, 3)
+    if len(_d) > 1:
+        fig(d, '_cells/alien_0_1.png', '')
+    h1(d, 'The Chamber')
     p(d, 'Eight modulated delay lines feed four allpass diffusers. Bass and mids decay independently, which is the point: a room does not lose its low end at the same rate as its middle.')
-    for n, t in [('Room', 'Short, tight, non-commensurate delays. The smallest of the four.'),
+    for n, t in [('Room', 'Short, tight, non-commensurate delays. The smallest of the three.'),
                  ('Plate', 'Dense and bright, with the longest diffusion.'),
-                 ('Hall', 'Long delays, dark damping, the biggest space.'),
-                 ('Spring', 'A tank rattle injected on every clock step: a metal tick, a spring chirp and a chassis thump, each with its own pitch drift and a high-pass, so it rattles rather than rings.')]:
+                 ('Hall', 'Long delays, dark damping, the biggest space.')]:
         bullet(d, n, t)
-    p(d, 'Bass Decay and Mid Decay are independent. Treble Damp is absorption, down for dark and up for bright. Tank Rattle sets how hard Spring is shaken.')
+    p(d, 'Bass Decay and Mid Decay are independent. Treble Damp is absorption, down for dark and up for bright.')
+    p(d, 'Thunder strikes the tank: a metal clang, a rising tick and a chirp, each with its own pitch drift and a high-pass, so it rattles rather than rings. It is silent at zero.', italic=True)
 
-    h1(d, 'The matrix')
+    _d = grid_cells('alien.png', 4, 3)
+    if len(_d) > 2:
+        fig(d, '_cells/alien_0_2.png', '')
+    h1(d, 'The Loom')
     fig(d, 'matrix.png', 'Figure 3. Four sources, one bipolar depth, fifteen destinations.')
     p(d, 'Depth is bipolar: a negative depth inverts the modulation, which is how a sweep opens as the LFO falls. LFO A and LFO B free-run independently of each other, and Sample and Hold steps on its own clock, which gives a stepped movement rather than a smooth one. Envelope Follower tracks the input level.')
     p(d, 'Aim a slot at Echo Feedback with an envelope source and a shallow depth and the echo tightens as you play harder, then opens as you back off. That is a gate running in the background, with no extra knob.', italic=True)
 
     d.add_page_break()
-    h1(d, 'Start here')
-    numbered(d, ['Play with the defaults: mix 0.5, echo 1/8, reverb 30 per cent.',
-                 'Pattern to Pend, Metre Numerator to 5. The echo starts walking against the grid.',
-                 'Reverb Mode to Spring, Tank Rattle up. Every clock step shakes the tank.',
-                 'Matrix page: Mod Source to Sample & Hold, Mod Target to Cutoff, then raise Mod Depth. The filter steps in rhythm.',
-                 'Mod Source to Envelope Follower, Mod Target to Echo Feedback, Mod Depth about 0.3. The echo tightens as you dig in.'])
-    h1(d, 'Installing on Move')
+    h1(d, 'First Light')
+    numbered(d, ['Play with the defaults: Mix 0.5, echo Division 1/8, Reverb 30 per cent.',
+                 'Pattern to Pend, Num to 5. The echo starts walking against the grid.',
+                 'Reverb Mode to Plate, Thunder up. Every clock step shakes the tank.',
+                 'Matrix page: Mod Source 1 to Sample & Hold, Mod Target 1 to Cutoff, then raise Mod Depth. The filter steps in rhythm.',
+                 'Mod Source 1 to Envelope Follower, Mod Target 1 to Echo Feedback, Mod Depth about 0.3. The echo tightens as you dig in.'])
+    h1(d, 'Rigging')
     p(d, './build.sh cross-compiles gematria.so in Docker; bash scripts/install.sh stages it atomically and restarts the Move. The package is flat: gematria.so, module.json and help.json sit at the top level and extract straight into the module folder. Nested one level deeper, the module never loads. Reboot, then add Gematria to a Signal Chain slot.')
     p(d, 'Parameter locks need the module in a slot, unmuted, with the Record arm steady. That is a host-side condition, not something the module can fix.', italic=True)
 

@@ -154,6 +154,8 @@ struct gematria_state_t {
     unsigned sh_seed;
     float add_echo_fb, add_echo_tone, add_echo_level, add_swing;
     float add_echo_time, add_clock, add_speed;
+    float speed_slew;       /* the platter: walks toward tps, never jumps */
+    int   transport_run;    /* 1 while the clock advances */
     float add_reverb, add_rv_decay, add_cutoff, add_reso, add_mix;
     float add_sweep;
     float add_output;
@@ -280,6 +282,8 @@ gematria_state_t *gematria_create(double sample_rate)
     s->p_mix = 0.5f;
     s->p_echo_div = 1;    s->p_echo_type = 0;    s->p_pattern = 0;  s->p_tape = 2;  s->p_decoder = 0;
     s->p_speed = 2;                         /* unity */
+    s->speed_slew = 1.0f;
+    s->transport_run = 1;
     s->p_spread = 0.0f;                     /* no spread until Stereo and raised */
     s->p_echo_fb = 0.4f;  s->p_echo_tone = 0.5f; s->p_echo_level = 0.8f;
     s->p_reverb = 0.3f;   s->p_reverb_decay = 0.5f;
@@ -388,7 +392,7 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
     } else if (!strcmp(key, "speed")) {
         /* Table routes the name; the value has to be stored here or p_speed
          * stays at its default and the read never leaves the fixed tap. */
-        s->p_speed = (int)gm_clampf((float)v, 0.0f, 4.0f);
+        s->p_speed = (int)gm_clampf((float)v, 0.0f, 7.0f);
     } else if (!strcmp(key, "pitch_voice")) {
         s->p_pitch_voice = (int)gm_clampf((float)v, 0.0f, 5.0f);
     } else if (!strcmp(key, "filt_type")) {
@@ -591,15 +595,26 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
     /* Echo Time is a destination: the division still picks the note, and the
      * matrix scales it, so a slot can stretch and compress the delay. */
     float tscale = exp2f(s->add_echo_time * 2.0f);
+    if (!(speed > 0.01f)) speed = 0.01f;
     float t = beat * div_beat[di] * tscale / speed;    /* seconds */
     /* One speed sets both: a faster capstan shortens the gap between
      * repeats and raises the pitch of what is already on the tape. */
-    static const float speed_ratio[5] = { 0.5f, 0.666667f, 1.0f, 1.5f, 2.0f };
+    static const float speed_ratio[9] = { 0.0f, 0.756f, 0.5f, 0.666667f, 1.0f,
+                                          1.5f, 2.0f, 1.35f, 2.34f };
+    /* Stop, 33, -12, -7, 1x, +7, +12, 45. 45/33.333 = 1.35 */
     int si = s->p_speed;
-    if (si < 0) si = 0; if (si > 4) si = 4;
+    if (si < 0) si = 0; if (si > 8) si = 8;
     /* Speed is a destination: the tape ratio itself glides, the way a
      * capstan does, instead of stepping between five positions. */
     float tps = speed_ratio[si] * exp2f(s->add_speed);
+    /* The platter: walk toward tps, never jump. Gate on the clock so the
+     * drag only exists while the machine is running. */
+    {
+        float sl = 1.0f - expf(-6.0f / s->sr);   /* ~160 ms to settle */
+        if (!s->transport_run) tps = s->speed_slew;
+        s->speed_slew += (tps - s->speed_slew) * sl;
+        tps = s->speed_slew;
+    }
     t = t / tps;
     unsigned d = (unsigned)(t * s->sr);
     if (d < 32u) d = 32u;
@@ -701,9 +716,8 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
         unsigned rp = (s->echo_w - (unsigned)s->echo_off_cur) & mask;
         float dl, dr;
 
-        if (s->p_speed != 2) {              /* tape running off speed */         /* resampled read: transposes the repeats */
+        if (s->p_speed != 4) {   /* unity is index 4 now that Stop leads */              /* tape running off speed */         /* resampled read: transposes the repeats */
             float pr = tps;                 /* the same tps that set the time */
-            { static int once = 0; if (!once) { once = 1; fprintf(stderr, "PITCHVOICE p=%d pr=%.6f rd_l=%.3f\n", s->p_pitch_voice, pr, s->echo_rd_l); } }
             /* Offset is measured against echo_w, which already advances one
              * per sample, so it must advance by (pr - 1). The old -= pr
              * gave an absolute advance of 1 - pr: right only at pr 0.5. */
@@ -890,10 +904,12 @@ static void gm_limit(gematria_state_t *s, float *l, float *r, int frames)
     int n;
     (void)s;
     for (n = 0; n < frames; n++) {
-        if (l[n] >  0.95f) l[n] =  0.95f;
-        if (l[n] < -0.95f) l[n] = -0.95f;
-        if (r[n] >  0.95f) r[n] =  0.95f;
-        if (r[n] < -0.95f) r[n] = -0.95f;
+        /* SOFT, not a brick wall. A hard clamp flat-tops and that is what
+         * reads as noise when the feedback is pushed. gm_soft saturates
+         * smoothly to +/-2/3 and returns round, so the output cannot reach
+         * the converter rail and the effect stays an instrument. */
+        l[n] = gm_soft(gm_sanitize(l[n]));
+        r[n] = gm_soft(gm_sanitize(r[n]));
     }
 }
 
@@ -931,6 +947,13 @@ static void gm_mod_run(gematria_state_t *s, float in_level, int frames)
     float b_hz = a_hz / (2.0f + s->eff_swing * 6.0f);
     float af = 1.0f - expf(-a_hz * (float)frames * s->sr_inv);
     float bf = 1.0f - expf(-b_hz * (float)frames * s->sr_inv);
+
+    /* The platter only drags while the machine is running. Silence from the
+     * host means the clock stops, which is what makes the start/stop audible
+     * only under a sequencer and not when the module sits idle. */
+    {
+        s->transport_run = (a_hz > 0.0f && af > 0.0f) ? 1 : 0;
+    }
 
     /* Advance the phases by this block's worth of frames, then sample the
      * oscillators once per FRAME. Stepping them only once per block made the

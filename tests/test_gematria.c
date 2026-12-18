@@ -453,7 +453,7 @@ int main(int argc, char **argv)
     puts("\n== 10. REMAINING SWEEPS: speed, filter type, decoder, stereo, hiss, reverb");
     {
         struct { const char *key; const char *opts[12]; } tiles[] = {
-          { "speed",     { "-12","-7","1x","+7","+12", 0 } },
+          { "speed",     { "Stop","33","-12","-7","1x","+7","+12","45","78", 0 } },
           { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP",
                            "GritHP","GritNotch","Hybrid", 0 } },
           { "decoder",   { "Clean","Warm","Worn","Buried","Lost", 0 } },
@@ -516,7 +516,7 @@ int main(int argc, char **argv)
           { "echo_type", { "0","1","2","3","4","5","6","7","8","9","10","11" } },
           { "pattern",   { "Fwd","Rev","Pend","Step","Stutr", 0 } },
           { "echo_div",  { "1/16","1/8","3/16","1/4","3/8","1/2", 0 } },
-          { "speed",     { "-12","-7","1x","+7","+12", 0 } },
+          { "speed",     { "Stop","33","-12","-7","1x","+7","+12","45","78", 0 } },
           { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP",
                            "GritHP","GritNotch","Hybrid", 0 } },
           { "decoder",   { "Clean","Warm","Worn","Buried","Lost", 0 } },
@@ -600,11 +600,11 @@ int main(int argc, char **argv)
         struct { const char *key; const char *opts[13]; } E[] = {
           { "echo_div",  { "1/16","1/8","3/16","1/4","3/8","1/2", 0 } },
           { "pattern",   { "Fwd","Rev","Pend","Step","Stutr", 0 } },
-          { "rev_mode",  { "Room","Plate","Hall","Spring", 0 } },
+          { "rev_mode",  { "Room","Plate","Hall", 0 } },
           { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP",
                            "GritHP","GritNotch","Hybrid", 0 } },
           { "stereo",    { "Mono","Stereo","Stereo Wide", 0 } },
-          { "speed",     { "-12","-7","1x","+7","+12", 0 } },
+          { "speed",     { "Stop","33","-12","-7","1x","+7","+12","45","78", 0 } },
           { "s1_src",    { "None","LFO A","LFO B","Sample & Hold","Envelope Follower", 0 } },
           { "s1_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel",
                            "Reverb","RevMid","Mix","Swing","Output", 0 } },
@@ -647,6 +647,18 @@ int main(int argc, char **argv)
                 char ga[64] = {0}, gb[64] = {0};
                 api->get_param(a, set[j].k, ga, sizeof ga);
                 api->get_param(b, set[j].k, gb, sizeof gb);
+
+                /* Enum keys answer with an INDEX; a value set by NAME and a
+                 * value restored from the state blob answer in different
+                 * shapes. Normalise both to the index before comparing. */
+                for (unsigned e = 0; e < sizeof E / sizeof E[0]; e++) {
+                    if (strcmp(E[e].key, set[j].k)) continue;
+                    for (unsigned o = 0; E[e].opts[o]; o++) {
+                        if (!strcmp(E[e].opts[o], ga)) snprintf(ga, sizeof ga, "%u", o);
+                        if (!strcmp(E[e].opts[o], gb)) snprintf(gb, sizeof gb, "%u", o);
+                    }
+                    break;
+                }
                 CHECK(!strcmp(ga, gb), "%s: saved \"%s\" restored as \"%s\"",
                       set[j].k, ga, gb);
             }

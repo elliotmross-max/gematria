@@ -146,13 +146,17 @@ static const char *const GMT_OPTS_STEREO[] = { "Mono", "Stereo", "Stereo Wide", 
 #define GMT_STEREO_STEREO_WIDE 2
 #define GMT_STEREO_COUNT 3
 
-static const char *const GMT_OPTS_SPEED[] = { "-12", "-7", "1x", "+7", "+12", 0 };
-#define GMT_SPEED_12 0
-#define GMT_SPEED_7 1
-#define GMT_SPEED_1X 2
+static const char *const GMT_OPTS_SPEED[] = { "Stop", "33", "-12", "-7", "1x", "+7", "+12", "45", "78", 0 };
+#define GMT_SPEED_STOP 0
+#define GMT_SPEED_33 1
+#define GMT_SPEED_12 2
 #define GMT_SPEED_7 3
-#define GMT_SPEED_12 4
-#define GMT_SPEED_COUNT 5
+#define GMT_SPEED_1X 4
+#define GMT_SPEED_7 5
+#define GMT_SPEED_12 6
+#define GMT_SPEED_45 7
+#define GMT_SPEED_78 8
+#define GMT_SPEED_COUNT 9
 
 static const char *const GMT_OPTS_ECHO_TYPE[] = { "Drum Multi-Tap", "Chorus Analog", "Flag Sweep", "Studio Mod", "Reverse Mod", "Dark BBD", "Twin-Drum", "Tube Reel", "Multi-Head Tape", "Hybrid Cluster", "Octave Reverse", "Tape Sketchpad", "Harmonic Reso", 0 };
 #define GMT_ECHO_TYPE_DRUM_MULTI_TAP 0
