@@ -34,12 +34,12 @@ Figure 2. Each page holds eight controls, as drawn.
 
 | Page | Knobs |
 |---|---|
-| **Filter** | Filter Type · Cutoff · Resonance · Filter · Mix · Mod Source · Mod Target · Mod Depth |
-| **Chop** | Echo Division · Echo Type · Pattern · Metre Numerator · Metre Denominator · Speed · Mod Source 2 · Mod Target 2 |
-| **Space** | Echo Tone · Echo Level · Echo Feedback · Reverb · Reverb Mode · Bass Decay · Mid Decay · Tank Rattle |
+| **Filter** | Filter Type · Cutoff · Resonance · Width · Mix · Mod Source 1 · Mod Target 1 · Mod Depth 1 |
+| **Chop** | Echo Division · Echo Type · Pattern · Num · Den · Speed · Mod Source 2 · Mod Target 2 |
+| **Space** | Echo Tone · Echo Level · Echo Feedback · Reverb · Reverb Mode · Bass Decay · Mid Decay · Thunder |
 | **Matrix** | Mod Depth 2 · Mod Source 3 · Mod Target 3 · Mod Depth 3 · Mod Source 4 · Mod Target 4 · Treble Damp · Mod Depth 4 |
 
-## The echo
+## The Pulse
 
 **Division** sets the repeat spacing against the host tempo: 1/16, 1/8, 3/16,
 1/4, 3/8 or 1/2. It is locked to the grid, so there is no tempo knob.
@@ -48,12 +48,14 @@ Figure 2. Each page holds eight controls, as drawn.
 order, Rev backwards, Pend back and forth, Step takes every other one, Stutr
 repeats the same tap in place.
 
-**Metre Numerator** and **Metre Denominator** are the cycle length in eighths.
-Set 7 over 8 and the echo walks across a 4/4 bar, realigning every second bar.
-That drift is the point: the repeats stop agreeing with the bar.
+**Num** and **Den** are the cycle length in eighths. Set 7 over 8 and the echo
+walks across a 4/4 bar, realigning every second bar. That drift is the point:
+the repeats stop agreeing with the bar.
 
-**Speed** transposes in nine authorised positions, -12, -7, unity, +7 and +12
-semitones, with no continuous pitch drift.
+**Speed** runs at 45 for the sharpest repeats, or 33 for the long ones. The five
+positions between those two speeds transpose by tape ratio, -12, -7, unity, +7
+and +12 semitones, with no continuous drift. The ends are the lathe: pick the
+speed the plate was cut at.
 
 **Echo Type** chooses one of thirteen voices, from Drum Multi-Tap through the
 BBD and tape emulations to Octave Reverse and Harmonic Reso. A type changes the
@@ -63,7 +65,7 @@ tap structure and the feedback path, not just the tone.
 **Feedback** decides how long the tail runs, capped below the stability point so
 nothing sustains forever.
 
-## The reverb
+## The Chamber
 
 Eight modulated delay lines feed four allpass diffusers. Bass and mids decay
 independently, which is the point: a room does not lose its low end at the same
@@ -76,9 +78,11 @@ rate as its middle.
 | **Hall** | Long delays, dark damping, the biggest space. |
 
 **Bass Decay** and **Mid Decay** are independent. **Treble Damp** is absorption,
-down for dark and up for bright. **Thunder** sets how hard the tank is struck.
+down for dark and up for bright. **Thunder** strikes the tank: a metal clang, a
+rising tick and a chirp, each with its own pitch drift and a high-pass, so it
+rattles rather than rings. It is silent at zero.
 
-## The matrix
+## The Loom
 
 Four slots, each one a source, a destination and a bipolar depth.
 
@@ -95,15 +99,15 @@ Aim a slot at Echo Feedback with an envelope source and a shallow depth and the
 echo tightens as you play harder, then opens as you back off — a gate running in
 the background, with no extra knob.
 
-## First five minutes
+## First Light
 
-1. Play with the defaults: mix 0.5, echo 1/8, reverb 30 per cent.
-2. **Pattern** to Pend, **Metre Numerator** to 5. The echo starts walking against the grid.
+1. Play with the defaults: Mix 0.5, Echo Division 1/8, Reverb 30 per cent.
+2. **Pattern** to Pend, **Num** to 5. The echo starts walking against the grid.
 3. **Reverb Mode** to Plate, **Thunder** up. Every clock step shakes the tank.
-4. Matrix page: **Mod Source** to Sample & Hold, **Mod Target** to Cutoff, then raise **Mod Depth**. The filter steps in rhythm.
-5. **Mod Source** to Envelope Follower, **Mod Target** to Echo Feedback, **Mod Depth** about 0.3. The echo tightens as you dig in.
+4. Matrix page: **Mod Source 1** to Sample & Hold, **Mod Target 1** to Cutoff, then raise **Mod Depth 1**. The filter steps in rhythm.
+5. **Mod Source 1** to Envelope Follower, **Mod Target 1** to Echo Feedback, **Mod Depth 1** about 0.3. The echo tightens as you dig in.
 
-## Installing on Move
+## Rigging
 
 ```bash
 ./build.sh                                   # cross-compile gematria.so in Docker
@@ -210,8 +214,16 @@ page, more than 33 parameters. Never hand-edit the generated headers.
 - **Parameter locks are untested on hardware.** Automation recording needs the
   module loaded into a slot, unmuted, with the Record arm steady — a host-side
   condition, not something the module can fix.
-- **`tools/build_manual.py` on `main` carries a syntax error** from a bad
-  transcription; the committed PDF was built by the corrected script.
+- **`Stop` and the lathe ends are declared but not yet wired.** The manifest
+  offers nine speed positions; the engine's ratio table, clamp and unity test
+  were written for five. Selecting a position past the fifth reads beyond the
+  table.
+- **`transport_run` never goes false.** The platter gate tests `a_hz > 0`,
+  which is always true, so the drag is unconditional rather than running only
+  while the clock advances.
+- **The sections that sweep raw keys still list retired ones** (`swing`,
+  `tape`, `circuit`, `order`, `shape`, `pitch_voice`, `link`, `dyn_sens`,
+  `dynamics`, `makeup`, `predelay`, `hiss`) and report false `DEAD` lines.
 
 ## Credits and licensing
 
