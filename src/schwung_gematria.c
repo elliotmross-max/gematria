@@ -115,7 +115,11 @@ static int gmt_get_base(const gmt_instance_t *inst, const char *key, float *out)
  * sends an option NAME ("1/8", "Tube", "+7"); an index ("3") is accepted too.
  * metre_num / metre_den are plain ints. Everything else is a float. */
 /* Destination lists carry eleven options; the old [8] truncated them. */
-typedef struct { const char *key; const char *opts[16]; } gmt_enum_t;
+/* 32, not 16: the destination lists are already at 15 and the new
+ * console-filter and Thunder destinations would pass the end of a
+ * 16-slot row, reading as nothing -- the same failure as the old
+ * v > 7 clamp, one layer up. */
+typedef struct { const char *key; const char *opts[32]; } gmt_enum_t;
 static const gmt_enum_t gmt_enums[] = {
     { "echo_div",  { "1/16","1/8","3/16","1/4","3/8","1/2" } },
     { "echo_type",{ "Drum Multi-Tap","Chorus Analog","Flag Sweep","Studio Mod",
@@ -256,7 +260,7 @@ void set_param(void *instance, const char *key, const char *val)
         const gmt_enum_t *e = gmt_find_enum(key);
         int idx = -1;
         if (e) {   /* name first: Tape's "0" is a name, not index 0 */
-            for (int i = 0; i < 16 && e->opts[i]; i++)   /* opts[16], was 8 */
+            for (int i = 0; i < 32 && e->opts[i]; i++)   /* opts[32], was 16 */
                 if (!strcmp(val, e->opts[i])) { idx = i; break; }
         }
         /* A name that matches nothing must not become index 0 by accident:

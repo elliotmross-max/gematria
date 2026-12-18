@@ -111,6 +111,8 @@ struct gematria_state_t {
     float rv_ring_ph;    /* spring chirp phase */
     float rv_body_ph;    /* chassis thump phase */
     float rv_hp;          /* one-pole high-pass state */
+    float rv_clang_lp;    /* transverse clang: low-pass state  */
+    float rv_clang_hp;    /* and the high-pass that bands it   */
 
     /* Sync: one LFO and one stepped source, on the clock. */
 
@@ -645,6 +647,8 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
                 }
                 s->rv_thud_ph = 0.0f;      /* the metal thud, not just noise */
                 s->rv_hp = 0.0f;
+                s->rv_clang_lp = 0.0f;
+                s->rv_clang_hp = 0.0f;
             }
             s->echo_idx += 1;
             if ((int)s->echo_idx >= s->metre) s->echo_idx = 0;
@@ -817,15 +821,23 @@ static void gm_reverb(gematria_state_t *s, float *l, float *r, int frames)
             float snap = env * env;                        /* hard attack, quick tick */
             float tail = sqrtf(env);                       /* the ring outlasts the tick */
 
-            /* the metal tick: a sine sweeping down as the spring settles */
-            float f0 = 260.0f + 900.0f * snap;
+            /* The strike: a transverse CLANG first -- the springs bending
+             * sideways, which is the violent unpitched part of a knocked amp,
+             * and is not the reverb signal. Band-limited 200 Hz .. 7 kHz,
+             * because output above about 7 kHz is nil in a real tank. */
+            s->rv_clang_lp += 0.28f * (nz - s->rv_clang_lp);
+            s->rv_clang_hp += 0.028f * (s->rv_clang_lp - s->rv_clang_hp);
+            float clang = (s->rv_clang_lp - s->rv_clang_hp) * 0.9f * snap;
+
+            /* Then the tick, an octave under the chirp so the two do not beat */
+            float f0 = 120.0f + 1150.0f * (1.0f - env);   /* rises: lows arrive first */
             s->rv_thud_ph += f0 * s->sr_inv;
             if (s->rv_thud_ph >= 1.0f) s->rv_thud_ph -= 1.0f;
             float tick = sinf(s->rv_thud_ph * GM_TWO_PI) * snap;
 
-            /* the spring chirp: a resonant tone drifting downward over the
-             * whole burst, which is the part a shaken amp actually has */
-            float fc = 620.0f - 260.0f * (1.0f - env);
+            /* and the chirp over it, sweeping UP: every round trip smears the
+             * impulse further, so each echo climbs */
+            float fc = 400.0f + 2600.0f * (1.0f - env);
             s->rv_ring_ph += fc * s->sr_inv;
             if (s->rv_ring_ph >= 1.0f) s->rv_ring_ph -= 1.0f;
             float ring = sinf(s->rv_ring_ph * GM_TWO_PI) * 0.45f * tail;
@@ -837,7 +849,7 @@ static void gm_reverb(gematria_state_t *s, float *l, float *r, int frames)
             if (s->rv_body_ph >= 1.0f) s->rv_body_ph -= 1.0f;
             float body = sinf(s->rv_body_ph * GM_TWO_PI) * 0.5f * tail;
 
-            float hit = (nz * 0.5f + tick * 0.8f + ring + body) * env * s->rv_burst_amt;
+            float hit = (clang + tick * 0.8f + ring + body) * env * s->rv_burst_amt;
 
             /* one-pole high-pass at ~350 Hz: the tank boom must not reach the
              * sub, which is what the dub crash leans on */
@@ -1127,7 +1139,16 @@ static void gm_filter(gematria_state_t *s, float *l, float *r, int frames)
 
     float g  = tanf(3.14159265f * fc  * s->sr_inv);
     float gr = tanf(3.14159265f * fcr * s->sr_inv);
-    float k  = 1.0f / (0.15f + s->eff_reso * 1.85f);
+
+    /* Resonance follows the RHYTHM, not a knob. Echo Division and the metre
+     * are the proportions already running, so the filter's bite changes as
+     * they do -- the same sweep bites differently at 1/16 against 7/8 than
+     * at 1/2 against 4/4. Unit fractions and whole-number ratios, no new
+     * control, nothing new to store. */
+    float clock_bite = (float)(s->p_echo_div + 1) / 6.0f;            /* 1/16 .. 1/2 */
+    float metre_bite = (float)(s->metre_num % 8) / 8.0f;             /* the cycle */
+    float bite = gm_clampf(0.55f * clock_bite + 0.45f * metre_bite, 0.0f, 1.0f);
+    float k  = 1.0f / (0.15f + bite * 1.85f);
     int   t  = s->p_filt_type;
 
     /* Type map, manifest order:

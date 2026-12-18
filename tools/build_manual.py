@@ -30,6 +30,30 @@ INK = RGBColor(0x1A, 0x1A, 0x1A)
 GREY = RGBColor(0x78, 0x76, 0x6F)
 
 
+def icon_cells():
+    """Crop docs/img/icon-panel.png into its five cells: the emblem at the
+    top, then the four dividers in a row. One source image, five placements,
+    so the manuals never need five separate files."""
+    src = os.path.join(IMG, 'icon-panel.png')
+    if not os.path.exists(src):
+        return None, []
+    im = PILImage.open(src).convert('RGB')
+    w, h = im.size
+    top_h = int(h * 0.52)
+    row_y = int(h * 0.58)
+    row_h = h - row_y
+    cw = w // 4
+    emblem = im.crop((0, 0, w, top_h))
+    cells = [im.crop((i * cw, row_y, (i + 1) * cw, h)) for i in range(4)]
+    out = os.path.join(IMG, '_cells')
+    os.makedirs(out, exist_ok=True)
+    emblem_path = os.path.join(out, 'emblem.png'); emblem.save(emblem_path)
+    paths = []
+    for i, c in enumerate(cells):
+        cp = os.path.join(out, 'div%d.png' % i); c.save(cp); paths.append(cp)
+    return emblem_path, paths
+
+
 def base():
     d = Document()
     s = d.sections[0]
