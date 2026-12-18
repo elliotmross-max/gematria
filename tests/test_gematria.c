@@ -23,6 +23,10 @@ typedef struct audio_fx_api_v2 {
     void (*on_midi)(void *instance, const uint8_t *msg, int len, int source);
 } audio_fx_api_v2_t;
 
+static int fails;
+#define CHECK(cond, ...) do { if (!(cond)) { fails++; \
+    printf("     FAIL: "); printf(__VA_ARGS__); printf("\n"); } } while (0)
+
 #define SR 44100
 #define BLK 128
 #define NA 16384                 /* analysis window */
@@ -448,7 +452,7 @@ int main(int argc, char **argv)
 
     puts("\n== 10. REMAINING SWEEPS: speed, filter type, decoder, stereo, hiss, reverb");
     {
-        struct { const char *key; const char *opts[12]; } T[] = {
+        struct { const char *key; const char *opts[12]; } tiles[] = {
           { "speed",     { "-12","-7","1x","+7","+12", 0 } },
           { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP",
                            "GritHP","GritNotch","Hybrid", 0 } },
@@ -457,17 +461,17 @@ int main(int argc, char **argv)
           { "circuit",   { "Off","Clean","Tube","FET","VCA","Optical","Diode", 0 } },
           { 0, { 0 } }
         };
-        for (int t = 0; T[t].key; t++) {
+        for (int t = 0; tiles[t].key; t++) {
             int16_t *base = NULL;
-            printf("  -- %s\\n", T[t].key);
-            for (int i = 0; T[t].opts[i]; i++) {
+            printf("  -- %s\\n", tiles[t].key);
+            for (int i = 0; tiles[t].opts[i]; i++) {
                 void *in = api->create_instance(".", "{}");
                 api->set_param(in, "mix", "1.0");
                 api->set_param(in, "echo_level", "0.9");
                 api->set_param(in, "reverb", "0.5");
                 api->set_param(in, "dynamics", "0.7");
                 api->set_param(in, "cutoff", "0.6");
-                api->set_param(in, T[t].key, T[t].opts[i]);
+                api->set_param(in, tiles[t].key, tiles[t].opts[i]);
                 int16_t *o = render(in, 1, T);
                 if (i == 0) { base = o; }
                 else {
@@ -475,7 +479,7 @@ int main(int argc, char **argv)
                     for (int j = 0; j < T * 2; j++) {
                         int d = abs(o[j] - base[j]); if (d > maxd) maxd = d;
                     }
-                    printf("     %-11s vs %-11s %6d %s\\n", T[t].opts[i], T[t].opts[0],
+                    printf("     %-11s vs %-11s %6d %s\\n", tiles[t].opts[i], tiles[t].opts[0],
                            maxd, maxd ? "ok" : "<-- DEAD");
                     free(o);
                 }
@@ -508,7 +512,7 @@ int main(int argc, char **argv)
     {
         /* mix 1.0 so nothing hides under the dry path, and every dependent
          * knob set non-zero so gated stages can actually run. */
-        struct { const char *key; const char *opts[12]; } T[] = {
+        struct { const char *key; const char *opts[12]; } tiles[] = {
           { "echo_type", { "0","1","2","3","4","5","6","7","8","9","10","11" } },
           { "pattern",   { "Fwd","Rev","Pend","Step","Stutr", 0 } },
           { "echo_div",  { "1/16","1/8","3/16","1/4","3/8","1/2", 0 } },
@@ -526,11 +530,11 @@ int main(int argc, char **argv)
                            "Reverb","RevMid","Mix","Swing","Output", 0 } },
           { 0, { 0 } }
         };
-        for (int t = 0; T[t].key; t++) {
+        for (int t = 0; tiles[t].key; t++) {
             int16_t *base = NULL;
             int dead = 0, live = 0;
-            printf("  -- %s\n", T[t].key);
-            for (int i = 0; T[t].opts[i]; i++) {
+            printf("  -- %s\n", tiles[t].key);
+            for (int i = 0; tiles[t].opts[i]; i++) {
                 void *in = api->create_instance(".", "{}");
                 /* everything else up, so a gated stage is open */
                 api->set_param(in, "mix", "1.0");
@@ -549,7 +553,7 @@ int main(int argc, char **argv)
                 api->set_param(in, "s2_dst", "Reso");
                 api->set_param(in, "s2_amt", "0.8");
                 /* the key under test last, so the setup cannot overwrite it */
-                api->set_param(in, T[t].key, T[t].opts[i]);
+                api->set_param(in, tiles[t].key, tiles[t].opts[i]);
                 int16_t *o = render(in, 1, T);
                 if (i == 0) { base = o; }
                 else {
@@ -559,7 +563,7 @@ int main(int argc, char **argv)
                         if (abs(o[j]) > 32000) clip++;
                     }
                     if (maxd) live++; else dead++;
-                    printf("     %-11s vs %-11s %6d %s%s\n", T[t].opts[i], T[t].opts[0],
+                    printf("     %-11s vs %-11s %6d %s%s\n", tiles[t].opts[i], tiles[t].opts[0],
                            maxd, maxd ? "ok" : "<-- DEAD", clip ? "  CLIP!" : "");
                     free(o);
                 }

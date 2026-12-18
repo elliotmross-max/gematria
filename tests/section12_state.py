@@ -172,8 +172,8 @@ if isinstance(doc, dict):
         if k in idoc:
             ix = idx_of(k, str(idoc[k]))
             if ix is not None:
-                idoc[k] = str(ix)
-                converted += 1
+                idoc[k] = ix          # a real int: json writes it bare,
+                converted += 1        # which is the shape gate 3 tests
     fresh = new()
     setp(fresh, 'state', json.dumps(idoc))
     print('   enum keys converted to index strings: %d' % converted)
