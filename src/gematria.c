@@ -105,7 +105,7 @@ struct gematria_state_t {
     float rv_wet_prev;
     float rv_burst;      /* samples left in a shaken-tank burst */
     float rv_burst_amt;  /* how hard the tank was hit */
-    float p_rattle;      /* 0..1: Tank Rattle amount */
+    float p_rattle;      /* 0..1: Thunder -- the struck tank */
     unsigned rv_brs_seed;
     float rv_thud_ph;    /* downward-pitching sine phase */
     float rv_ring_ph;    /* spring chirp phase */
@@ -799,13 +799,15 @@ static void gm_reverb(gematria_state_t *s, float *l, float *r, int frames)
         default: p.type = GM_REV_ROOM;  p.mod = GM_REV_MOD_LOW;  p.diffusion = 0.90f; break;
     }
     p.predelay  = s->p_predelay;
-    p.width     = 0.5f;
+    /* Reverb width follows the same three-state control the filter uses:
+     * Mono 0, Stereo 0.5, Stereo Wide 1.0. */
+    p.width     = (s->p_stereo == 0) ? 0.0f : (s->p_stereo == 2) ? 1.0f : 0.5f;
     p.fidelity  = (s->p_decoder <= 1) ? GM_REV_HIFI :
                   (s->p_decoder <= 3) ? GM_REV_STANDARD : GM_REV_LOFI;   /* Age */
     gm_rev_set(s->rev, &p);
 
-    /* Before the tank runs, feed it a short noise burst if one is sounding.
-     * This is what makes a spring rattle rather than a reverb tail. */
+    /* Before the tank runs, strike it: a tick and a chirp, not a noise burst.
+     * This is what makes it a struck tank rather than a reverb tail. */
     if (s->rv_burst > 0.0f) {
         for (n = 0; n < frames && s->rv_burst > 0.0f; n++) {
             s->rv_brs_seed = s->rv_brs_seed * 1664525u + 1013904223u;
@@ -1086,7 +1088,13 @@ static void gm_svf(gematria_state_t *s, float *l, float *r, int frames,
 /* ---- filter: eight types, from the Phase 5 notes ------------------------- */
 static void gm_filter(gematria_state_t *s, float *l, float *r, int frames)
 {
-    float fc = 180.0f * powf(28.0f,
+    /* FULL SWEEP: 20 Hz at the bottom to 20 kHz at the top, exponential, so
+     * every part of the travel is the same interval in pitch. The old pair of
+     * numbers was 180 * 28, which spans 180 Hz .. 5 kHz -- the bottom of the
+     * sweep was missing and the ceiling above it was unreachable, so the knob
+     * felt like half a control. Cutoff 0 -> 20 Hz, 0.5 -> 632 Hz (the
+     * geometric mean, where a full-band sweep belongs), 1.0 -> 20 kHz. */
+    float fc = 20.0f * powf(1000.0f,
                    gm_clampf(s->eff_cutoff * 0.85f + (1.0f - s->g_eff) * 0.15f,
                              0.0f, 1.0f));
     /* The clocked sweep is a matrix destination now, so metres and tempo
@@ -1244,7 +1252,7 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
         float clk = s->clk_phase;
         int   step = s->step, bar = s->bar_step;
 
-        float corner = 180.0f * powf(28.0f,
+        float corner = 20.0f * powf(1000.0f,
                         gm_clampf(s->eff_cutoff * 0.85f + (1.0f - s->g_eff) * 0.15f,
                                   0.0f, 1.0f));
         if (corner > 16500.0f) corner = 16500.0f;

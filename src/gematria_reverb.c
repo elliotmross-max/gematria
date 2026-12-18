@@ -369,6 +369,17 @@ void gm_rev_process(gm_rev_t *r, const float *inl, const float *inr,
         for (i = 0; i < N; i++) { wl += W_OUT_L[i] * y[i]; wr += W_OUT_R[i] * y[i]; }
         wl *= OUT_GAIN; wr *= OUT_GAIN;
 
+        /* X-Y spread across the tank's two decorrelated halves. Mid/side, so
+         * one number covers the whole range: 0 meets the corners in mono,
+         * 0.5 is untouched, 1 is the widest split. Abyss pans two engines
+         * apart; this pans the two halves of one tank. */
+        {
+            float mid  = 0.5f * (wl + wr);
+            float side = 0.5f * (wl - wr) * (0.5f + r->width);
+            wl = mid + side;
+            wr = mid - side;
+        }
+
         /* High mode: the rotating-speaker feel, an amplitude swirl in quadrature */
         if (r->rot_depth > 0.0001f) {
             wl *= 1.0f + r->rot_depth * sinf(TWO_PI * r->rot_ph);

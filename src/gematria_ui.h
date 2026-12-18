@@ -62,8 +62,8 @@
     " Mod\",\"Dark BBD\",\"Twin-Drum\",\"Tube Reel\",\"Multi-Head Tape\",\"Hybrid Clu" \
     "ster\",\"Octave Reverse\",\"Tape Sketchpad\",\"Harmonic Reso\"]},{\"key\":\"s4_a" \
     "mt\",\"name\":\"Mod Depth 4\",\"type\":\"float\",\"min\":-1,\"max\":1,\"default\":0,\"" \
-    "step\":0.01},{\"key\":\"rattle\",\"name\":\"Tank Rattle\",\"type\":\"float\",\"min\":" \
-    "0,\"max\":1,\"step\":0.01,\"default\":0.5}]"
+    "step\":0.01},{\"key\":\"rattle\",\"name\":\"Thunder\",\"type\":\"float\",\"min\":0,\"m" \
+    "ax\":1,\"step\":0.01,\"default\":0.5}]"
 
 #define GMT_UI_HIERARCHY \
     "{\"modes\":null,\"levels\":{\"Filter\":{\"label\":\"Filter\",\"knobs\":[\"filt_type" \
@@ -112,25 +112,25 @@
     "\"Plate\",\"Hall\"],\"default\":\"Room\"},{\"key\":\"rev_bass\",\"label\":\"Bass Deca" \
     "y\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0.5,\"step\":0.01},{\"key\":\"r" \
     "ev_mid\",\"label\":\"Mid Decay\",\"type\":\"float\",\"min\":0,\"max\":1,\"default\":0" \
-    ".5,\"step\":0.01},{\"key\":\"rattle\",\"label\":\"Tank Rattle\",\"type\":\"float\",\"" \
-    "min\":0,\"max\":1,\"default\":0.5,\"step\":0.01}]},\"Matrix\":{\"label\":\"Matrix\"" \
-    ",\"knobs\":[\"s2_amt\",\"s3_src\",\"s3_dst\",\"s3_amt\",\"s4_src\",\"s4_dst\",\"rev_t" \
-    "reble\",\"s4_amt\"],\"params\":[{\"key\":\"s2_amt\",\"label\":\"Mod Depth 2\",\"type" \
-    "\":\"float\",\"min\":-1,\"max\":1,\"default\":0.0,\"step\":0.01},{\"key\":\"s3_src\"," \
-    "\"label\":\"Mod Source 3\",\"type\":\"enum\",\"options\":[\"None\",\"LFO A\",\"LFO B\"" \
-    ",\"Sample & Hold\",\"Envelope Follower\"],\"default\":\"None\"},{\"key\":\"s3_dst" \
-    "\",\"label\":\"Mod Target 3\",\"type\":\"enum\",\"options\":[\"None\",\"Cutoff\",\"Res" \
-    "o\",\"EchoFb\",\"EchoTone\",\"EchoLevel\",\"Reverb\",\"RevMid\",\"Mix\",\"Swing\",\"Ou" \
-    "tput\",\"Sweep\",\"Echo Time\",\"Clock\",\"Speed\"],\"default\":\"None\"},{\"key\":\"s" \
-    "3_amt\",\"label\":\"Mod Depth 3\",\"type\":\"float\",\"min\":-1,\"max\":1,\"default\"" \
-    ":0,\"step\":0.01},{\"key\":\"s4_src\",\"label\":\"Mod Source 4\",\"type\":\"enum\",\"" \
-    "options\":[\"None\",\"LFO A\",\"LFO B\",\"Sample & Hold\",\"Envelope Follower\"]," \
-    "\"default\":\"None\"},{\"key\":\"s4_dst\",\"label\":\"Mod Target 4\",\"type\":\"enum\"" \
-    ",\"options\":[\"None\",\"Cutoff\",\"Reso\",\"EchoFb\",\"EchoTone\",\"EchoLevel\",\"Re" \
-    "verb\",\"RevMid\",\"Mix\",\"Swing\",\"Output\",\"Sweep\",\"Echo Time\",\"Clock\",\"Spe" \
-    "ed\"],\"default\":\"None\"},{\"key\":\"rev_treble\",\"label\":\"Treble Damp\",\"type" \
-    "\":\"float\",\"min\":0,\"max\":1,\"default\":0.5,\"step\":0.01},{\"key\":\"s4_amt\",\"" \
-    "label\":\"Mod Depth 4\",\"type\":\"float\",\"min\":-1,\"max\":1,\"default\":0,\"step" \
-    "\":0.01}]}}}"
+    ".5,\"step\":0.01},{\"key\":\"rattle\",\"label\":\"Thunder\",\"type\":\"float\",\"min\"" \
+    ":0,\"max\":1,\"default\":0.5,\"step\":0.01}]},\"Matrix\":{\"label\":\"Matrix\",\"kn" \
+    "obs\":[\"s2_amt\",\"s3_src\",\"s3_dst\",\"s3_amt\",\"s4_src\",\"s4_dst\",\"rev_trebl" \
+    "e\",\"s4_amt\"],\"params\":[{\"key\":\"s2_amt\",\"label\":\"Mod Depth 2\",\"type\":\"f" \
+    "loat\",\"min\":-1,\"max\":1,\"default\":0.0,\"step\":0.01},{\"key\":\"s3_src\",\"lab" \
+    "el\":\"Mod Source 3\",\"type\":\"enum\",\"options\":[\"None\",\"LFO A\",\"LFO B\",\"Sa" \
+    "mple & Hold\",\"Envelope Follower\"],\"default\":\"None\"},{\"key\":\"s3_dst\",\"l" \
+    "abel\":\"Mod Target 3\",\"type\":\"enum\",\"options\":[\"None\",\"Cutoff\",\"Reso\",\"" \
+    "EchoFb\",\"EchoTone\",\"EchoLevel\",\"Reverb\",\"RevMid\",\"Mix\",\"Swing\",\"Output" \
+    "\",\"Sweep\",\"Echo Time\",\"Clock\",\"Speed\"],\"default\":\"None\"},{\"key\":\"s3_am" \
+    "t\",\"label\":\"Mod Depth 3\",\"type\":\"float\",\"min\":-1,\"max\":1,\"default\":0,\"" \
+    "step\":0.01},{\"key\":\"s4_src\",\"label\":\"Mod Source 4\",\"type\":\"enum\",\"opti" \
+    "ons\":[\"None\",\"LFO A\",\"LFO B\",\"Sample & Hold\",\"Envelope Follower\"],\"def" \
+    "ault\":\"None\"},{\"key\":\"s4_dst\",\"label\":\"Mod Target 4\",\"type\":\"enum\",\"op" \
+    "tions\":[\"None\",\"Cutoff\",\"Reso\",\"EchoFb\",\"EchoTone\",\"EchoLevel\",\"Reverb" \
+    "\",\"RevMid\",\"Mix\",\"Swing\",\"Output\",\"Sweep\",\"Echo Time\",\"Clock\",\"Speed\"]" \
+    ",\"default\":\"None\"},{\"key\":\"rev_treble\",\"label\":\"Treble Damp\",\"type\":\"f" \
+    "loat\",\"min\":0,\"max\":1,\"default\":0.5,\"step\":0.01},{\"key\":\"s4_amt\",\"labe" \
+    "l\":\"Mod Depth 4\",\"type\":\"float\",\"min\":-1,\"max\":1,\"default\":0,\"step\":0." \
+    "01}]}}}"
 
 #endif
