@@ -1,38 +1,49 @@
 # Gematria Manual
 
-The designed manual is [gematria-manual.pdf](gematria-manual.pdf) (8 pages).
-It follows the shape of the Chase Bliss MOOD MKII manual: an overview, the
-controls page by page, then sections that walk each stage, with a diagram and a
-short italic aside pointing at what to try.
+The manual is [gematria-manual.pdf](gematria-manual.pdf) — four pages, built from
+`tools/build_manual.py`.
 
 Rebuild it with:
 
 ```bash
 python3 tools/build_manual.py
+soffice --headless --convert-to pdf --outdir docs docs/Gematria-manual.docx
 ```
 
-That draws the two figures and typesets the PDF, reading no other input files.
-It needs `reportlab` and `Pillow`.
+The generator reads `module.json` (for the control names it narrates), `pages.json`
+and the plates in `docs/img/`. It writes `docs/Gematria-manual.docx`; `soffice`
+converts that to the PDF. The docx is an intermediate and is not tracked.
+
+It needs `python-docx` and `Pillow`.
+
+## The six sections
+
+The manual is written as a catalogue rather than a reference, in six parts:
+
+| Section | What it covers |
+|---|---|
+| **The Pulse** | the echo: division, pattern, the metre pair, speed, the thirteen types |
+| **The Panel** | the four pages of eight, and which control sits where |
+| **The Chamber** | the reverb: Room, Plate and Hall, the two-band decay, Thunder |
+| **The Loom** | the modulation matrix: four sources, fifteen destinations |
+| **First Light** | five steps from the defaults |
+| **Rigging** | building, installing, and the parameter-lock precondition |
 
 ## Figures
 
-![Signal chain](img/chain.png)
+Three plates in `docs/img/`, cropped into cells by the generator:
 
-Figure 1. The dry signal passes through three stages in series; the modulation
-matrix reaches all of them.
+- `collage.png` — the cover
+- `chain.png` — Figure 1, the three stages in series
+- `pages.png` — Figure 2, the four pages of eight
+- `matrix.png` — Figure 3, four sources through one bipolar depth
+- `alien.png` and `gear.png` — the divider plates, cropped 4x3
 
-![Modulation matrix](img/matrix.png)
+The generator crops these into `docs/img/_cells/` on each build; that directory is
+generated and not tracked.
 
-Figure 2. Four sources through one bipolar depth to the destinations the engine
-sums. Each slot's destination list also carries Echo Time, Clock and Speed.
+## Status
 
-## Typography note
-
-Chase Bliss sets its manuals in Poppins. That font is not installed in the
-build sandbox and cannot be fetched there, so this manual uses DejaVu Sans as
-the closest geometric sans. Point `FONT` at the Poppins `.ttf` files and change
-the four `registerFont` calls to match, and the letterforms will match the
-reference exactly.
-
-Status at time of writing: gates 1, 2 and 3 all pass. Parameter locks are
-untested on hardware.
+Gates 1, 2 and 3 pass. Parameter locks are untested on hardware — automation
+recording needs the module in a slot, unmuted, with the Record arm steady, which
+is a host-side condition.
