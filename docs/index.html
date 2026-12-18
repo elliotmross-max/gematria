@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gematria — Instrument No. 1</title>
+<meta name="description" content="A clocked echo, a three-space chamber and a dual filter, recovered from beneath the canyon floor. Instrument No. 1 of the Moongriffin catalogue.">
+<link rel="icon" href="img/pyramid-eye.png">
+<style>
+  :root {
+    --void:   #07090c;
+    --slate:  #0d1116;
+    --stone:  #161b22;
+    --gold:   #c9a227;
+    --glow:   #2fd7e8;
+    --ink:    #e8e4da;
+    --grey:   #8c8579;
+    --rule:   #262c34;
+    --serif:  'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+    --sans:   -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+    --mono:   ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--void); color: var(--ink);
+    font-family: var(--sans); font-size: 16px; line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px; }
+
+  /* ---- the plinth: hero ------------------------------------------------- */
+  .plinth {
+    position: relative; min-height: 92vh; display: flex; align-items: flex-end;
+    background: url('img/stele.png') center 12% / cover no-repeat, var(--void);
+    border-bottom: 1px solid var(--rule);
+  }
+  .plinth::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(to bottom, rgba(7,9,12,.86) 0%, rgba(7,9,12,.30) 42%, rgba(7,9,12,.97) 100%);
+  }
+  .plinth-inner { position: relative; z-index: 2; padding: 0 28px 72px; width: 100%; max-width: 1080px; margin: 0 auto; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .34em; text-transform: uppercase;
+    color: var(--glow); display: flex; align-items: center; gap: 14px; margin-bottom: 26px;
+  }
+  .eyebrow::after { content: ''; height: 1px; flex: 1; background: linear-gradient(to right, var(--glow), transparent); }
+  h1.wordmark {
+    font-family: var(--serif); font-weight: 400; margin: 0;
+    font-size: clamp(64px, 15vw, 168px); line-height: .86; letter-spacing: .01em;
+    color: #f2ead6; text-shadow: 0 0 60px rgba(201,162,39,.18);
+  }
+  .subtitle {
+    font-family: var(--serif); font-style: italic; font-size: clamp(17px, 2.4vw, 24px);
+    color: var(--gold); margin: 22px 0 0; max-width: 30ch;
+  }
+  .plinth-meta {
+    display: flex; flex-wrap: wrap; gap: 10px 34px; margin-top: 40px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--grey);
+  }
+  .plinth-meta b { color: var(--ink); font-weight: 500; }
+
+  /* ---- the marks: a row of dividers ------------------------------------- */
+  .marks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--rule); border-bottom: 1px solid var(--rule); }
+  .marks a { display: block; background: var(--void); padding: 26px 8px; text-align: center; text-decoration: none; transition: background .25s ease; }
+  .marks a:hover { background: var(--stone); }
+  .marks img { width: 52px; height: 52px; object-fit: contain; filter: invert(1) sepia(.35) saturate(4) hue-rotate(-8deg); opacity: .82; }
+  .marks span { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--grey); margin-top: 14px; }
+
+  /* ---- contents --------------------------------------------------------- */
+  .contents { padding: 64px 0 40px; border-bottom: 1px solid var(--rule); }
+  .contents h2 { font-family: var(--mono); font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--grey); font-weight: 400; margin: 0 0 26px; }
+  .contents ol { list-style: none; margin: 0; padding: 0; counter-reset: c; }
+  .contents li { counter-increment: c; border-top: 1px solid var(--rule); }
+  .contents a { display: flex; align-items: baseline; gap: 20px; padding: 15px 0; color: var(--ink); text-decoration: none; }
+  .contents a:hover .t { color: var(--gold); }
+  .contents a::before { content: counter(c, decimal-leading-zero); font-family: var(--mono); font-size: 11px; color: var(--gold); min-width: 26px; }
+  .contents .t { font-family: var(--serif); font-size: 21px; }
+  .contents .dots { flex: 1; border-bottom: 1px dotted var(--rule); transform: translateY(-4px); }
+  .contents .pg { font-family: var(--mono); font-size: 11px; color: var(--grey); }
+
+  /* ---- entry: a catalogue plate ----------------------------------------- */
+  section.entry { padding: 76px 0; border-bottom: 1px solid var(--rule); }
+  section.entry:nth-of-type(even) { background: var(--slate); }
+  .entry-head { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; margin-bottom: 8px; }
+  .model { font-family: var(--mono); font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--glow); }
+  h2.entry-title { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 5vw, 46px); margin: 0; color: #f2ead6; }
+  .entry-claim { font-family: var(--serif); font-style: italic; color: var(--gold); font-size: 19px; margin: 6px 0 30px; }
+  .plate { display: grid; grid-template-columns: 1.1fr 1fr; gap: 46px; align-items: start; }
+  @media (max-width: 780px) { .plate { grid-template-columns: 1fr; gap: 30px; } }
+  figure { margin: 0; }
+  figure img {
+    width: 100%; height: auto; display: block; background: #fff;
+    border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 18px;
+    filter: contrast(1.05);
+  }
+  figcaption { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--grey); margin-top: 14px; display: flex; gap: 14px; }
+  figcaption b { color: var(--gold); font-weight: 500; }
+  figcaption .n { margin-left: auto; }
+  p { margin: 0 0 18px; }
+  .spec { border-top: 1px solid var(--rule); margin-top: 26px; }
+  .spec div { display: flex; gap: 20px; padding: 11px 0; border-bottom: 1px solid var(--rule); }
+  .spec dt { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--grey); min-width: 132px; }
+  .spec dd { margin: 0; font-family: var(--mono); font-size: 12px; color: var(--ink); }
+
+  /* ---- the data: every control ------------------------------------------ */
+  .data { padding: 80px 0; background: var(--stone); }
+  .data h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 4.4vw, 40px); margin: 0 0 10px; color: #f2ead6; }
+  .data .lede { color: var(--grey); max-width: 62ch; margin-bottom: 34px; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+  caption { text-align: left; font-family: var(--mono); font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); padding: 30px 0 12px; }
+  th, td { text-align: left; padding: 11px 14px 11px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { color: var(--grey); font-weight: 500; letter-spacing: .12em; text-transform: uppercase; font-size: 10.5px; }
+  td.k { color: var(--glow); white-space: nowrap; }
+  td.v { color: var(--ink); }
+
+  /* ---- the manual ------------------------------------------------------- */
+  .manual { padding: 80px 0; text-align: center; }
+  .manual img { width: min(420px, 74vw); height: auto; border: 1px solid var(--rule); }
+  .manual h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 4.4vw, 40px); margin: 34px 0 12px; color: #f2ead6; }
+  .manual p { color: var(--grey); max-width: 56ch; margin: 0 auto 30px; }
+  .cta { display: inline-flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .btn {
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--void); background: var(--gold); padding: 15px 26px; text-decoration: none; border: 1px solid var(--gold);
+  }
+  .btn.ghost { background: transparent; color: var(--gold); }
+  .btn:hover { background: var(--glow); border-color: var(--glow); color: var(--void); }
+
+  footer { padding: 56px 0 76px; border-top: 1px solid var(--rule); color: var(--grey); font-family: var(--mono); font-size: 11px; letter-spacing: .1em; }
+  footer .banner { width: 100%; height: auto; border: 1px solid var(--rule); margin-bottom: 34px; }
+  footer .row { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: space-between; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+
+<header class="plinth">
+  <div class="plinth-inner">
+    <div class="eyebrow">Instrument No. 1 &nbsp;·&nbsp; Recovered, not designed</div>
+    <h1 class="wordmark">Gematria</h1>
+    <p class="subtitle">A clocked echo, a three-space chamber and a dual filter, cut into one instrument.</p>
+    <div class="plinth-meta">
+      <span>Origin <b>Cavern, Grand Canyon</b></span>
+      <span>Condition <b>Powered</b></span>
+      <span>Slot <b>Audio FX</b></span>
+      <span>Version <b>0.5.0</b></span>
+    </div>
+  </div>
+</header>
+
+<nav class="marks">
+  <a href="#pulse"><img src="img/icons.png" alt=""><span>I · The Pulse</span></a>
+  <a href="#panel"><img src="img/icon-panel.png" alt=""><span>II · The Panel</span></a>
+  <a href="#chamber"><img src="img/gear.png" alt=""><span>III · The Chamber</span></a>
+  <a href="#loom"><img src="img/alien.png" alt=""><span>IV · The Loom</span></a>
+</nav>
+
+<div class="wrap">
+  <section class="contents">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#instrument"><span class="t">The instrument</span><span class="dots"></span><span class="pg">p. 01</span></a></li>
+      <li><a href="#pulse"><span class="t">The Pulse &mdash; echo</span><span class="dots"></span><span class="pg">p. 02</span></a></li>
+      <li><a href="#panel"><span class="t">The Panel &mdash; four pages of eight</span><span class="dots"></span><span class="pg">p. 03</span></a></li>
+      <li><a href="#chamber"><span class="t">The Chamber &mdash; three spaces</span><span class="dots"></span><span class="pg">p. 04</span></a></li>
+      <li><a href="#loom"><span class="t">The Loom &mdash; the matrix</span><span class="dots"></span><span class="pg">p. 05</span></a></li>
+      <li><a href="#data"><span class="t">Specification</span><span class="dots"></span><span class="pg">p. 06</span></a></li>
+      <li><a href="#rigging"><span class="t">Rigging</span><span class="dots"></span><span class="pg">p. 07</span></a></li>
+    </ol>
+  </section>
+
+  <section class="entry" id="instrument">
+    <div class="entry-head"><span class="model">GMT-01</span><h2 class="entry-title">The instrument</h2></div>
+    <p class="entry-claim">Quality is as complex as the building of a great room.</p>
+    <div class="plate">
+      <figure>
+        <img src="img/stele.png" alt="The stele, three columns of numerals cut into stone.">
+        <figcaption><b>Plate I</b> The stele as found<span class="n">fig. 1</span></figcaption>
+      </figure>
+      <div>
+        <p>It was cut into stone before it was cut into silicon. Three columns of numerals, each a rule for how sound should behave: how long a repeat may live, how far a room may open, how much of the corner may be taken away.</p>
+        <p>What we recovered is not a design. It is a device &mdash; a delay-first instrument in which the echo is the instrument itself, the chamber gives it a room, and the filter decides what reaches both.</p>
+        <dl class="spec">
+          <div><dt>Stages</dt><dd>3, in series</dd></div>
+          <div><dt>Pages</dt><dd>4 &times; 8 knobs</dd></div>
+          <div><dt>Matrix</dt><dd>4 slots, 15 destinations</dd></div>
+          <div><dt>Echo voices</dt><dd>13</dd></div>
+          <div><dt>Tempo</dt><dd>host-locked</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="entry" id="pulse">
+    <div class="entry-head"><span class="model">GMT-02</span><h2 class="entry-title">The Pulse</h2></div>
+    <p class="entry-claim">The repeats stop agreeing with the bar. That is the point.</p>
+    <div class="plate">
+      <figure>
+        <img src="img/gear.png" alt="Ancient-futurist studio apparatus: a reel machine, a pyramid console, a turntable.">
+        <figcaption><b>Plate II</b> Transport and delay apparatus<span class="n">fig. 2</span></figcaption>
+      </figure>
+      <div>
+        <p><b>Division</b> sets the repeat spacing against the host tempo &mdash; 1/16, 1/8, 3/16, 1/4, 3/8 or 1/2. There is no tempo knob, because the grid already knows.</p>
+        <p><b>Num</b> and <b>Den</b> set the cycle in eighths. Set 7 over 8 and the echo walks across a 4/4 bar, realigning every second bar.</p>
+        <p><b>Speed</b> runs at 45 for the sharpest repeats, or 33 for the long ones. The ends are the lathe: pick the speed the plate was cut at.</p>
+        <p><b>Echo Type</b> chooses one of thirteen voices, from Drum Multi-Tap through the BBD and tape emulations to Octave Reverse and Harmonic Reso.</p>
+        <dl class="spec">
+          <div><dt>Pattern</dt><dd>Fwd · Rev · Pend · Step · Stutr</dd></div>
+          <div><dt>Feedback</dt><dd>capped below stability</dd></div>
+          <div><dt>Speed ends</dt><dd>33 · 45</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="entry" id="panel">
+    <div class="entry-head"><span class="model">GMT-03</span><h2 class="entry-title">The Panel</h2></div>
+    <p class="entry-claim">Four pages of eight. The grid is the host's, not the instrument's.</p>
+    <div class="plate">
+      <figure>
+        <img src="img/icon-panel.png" alt="The Occult Icon Panel: the pyramid and eye above four symbol plates.">
+        <figcaption><b>Plate III</b> The panel and its four marks<span class="n">fig. 3</span></figcaption>
+      </figure>
+      <div>
+        <table>
+          <caption>Page lay-out</caption>
+          <tr><th>Page</th><th>Knobs</th></tr>
+          <tr><td class="k">Filter</td><td class="v">Filter Type · Cutoff · Resonance · Width · Mix · Mod 1 ×3</td></tr>
+          <tr><td class="k">Chop</td><td class="v">Division · Echo Type · Pattern · Num · Den · Speed · Mod 2 ×2</td></tr>
+          <tr><td class="k">Space</td><td class="v">Tone · Level · Feedback · Reverb · Mode · Bass · Mid · Thunder</td></tr>
+          <tr><td class="k">Matrix</td><td class="v">Mod 2 Depth · Mod 3 ×3 · Mod 4 ×3 · Treble Damp</td></tr>
+        </table>
+        <p style="margin-top:24px">Every control needs a page and a reachable setter. Both failures look identical on the panel: a knob that renders and snaps back to zero.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="entry" id="chamber">
+    <div class="entry-head"><span class="model">GMT-04</span><h2 class="entry-title">The Chamber</h2></div>
+    <p class="entry-claim">A room does not lose its low end at the same rate as its middle.</p>
+    <div class="plate">
+      <figure>
+        <img src="img/alien.png" alt="Alien audio apparatus: a tube rack, a console, a coil.">
+        <figcaption><b>Plate IV</b> Diffusers and the struck tank<span class="n">fig. 4</span></figcaption>
+      </figure>
+      <div>
+        <p>Eight modulated delay lines feed four allpass diffusers. Bass and mids decay independently, which is the whole argument for building it this way.</p>
+        <table>
+          <caption>Three spaces</caption>
+          <tr><th>Mode</th><th>What it is</th></tr>
+          <tr><td class="k">Room</td><td class="v">Short, tight, non-commensurate delays.</td></tr>
+          <tr><td class="k">Plate</td><td class="v">Dense and bright, with the longest diffusion.</td></tr>
+          <tr><td class="k">Hall</td><td class="v">Long delays, dark damping, the biggest space.</td></tr>
+        </table>
+        <p style="margin-top:24px"><b>Thunder</b> strikes the tank: a metal clang, a rising tick and a chirp, each with its own pitch drift and a high-pass, so it rattles rather than rings. It is silent at zero.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="entry" id="loom">
+    <div class="entry-head"><span class="model">GMT-05</span><h2 class="entry-title">The Loom</h2></div>
+    <p class="entry-claim">A gate running in the background, with no extra knob.</p>
+    <div class="plate">
+      <figure>
+        <img src="img/matrix.png" alt="Four sources through one bipolar depth to the destinations the engine sums.">
+        <figcaption><b>Plate V</b> Four sources, one bipolar depth<span class="n">fig. 5</span></figcaption>
+      </figure>
+      <div>
+        <p>Four slots, each a source, a destination and a bipolar depth. A negative depth inverts the modulation, which is how a sweep opens as the LFO falls.</p>
+        <p>LFO A and LFO B free-run independently. Sample and Hold steps on its own clock. Envelope Follower tracks the level of what you are playing.</p>
+        <dl class="spec">
+          <div><dt>Sources</dt><dd>None · LFO A · LFO B · S&amp;H · Env</dd></div>
+          <div><dt>Destinations</dt><dd>15</dd></div>
+          <div><dt>Depth</dt><dd>&minus;1 … +1, bipolar</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="data" id="data">
+    <div class="wrap">
+      <h2>Specification</h2>
+      <p class="lede">Every key the host declares, in the order the manifest lists them. This is the table a catalogue puts at the back, and it is the table that decides what the panel shows.</p>
+      <table>
+        <caption>Deck A &mdash; Echo</caption>
+        <tr><th>Key</th><th>Control</th><th>Range</th></tr>
+        <tr><td class="k">echo_div</td><td class="v">Echo Division</td><td class="v">1/16 · 1/8 · 3/16 · 1/4 · 3/8 · 1/2</td></tr>
+        <tr><td class="k">pattern</td><td class="v">Pattern</td><td class="v">Fwd · Rev · Pend · Step · Stutr</td></tr>
+        <tr><td class="k">metre_num</td><td class="v">Num</td><td class="v">1 … 64</td></tr>
+        <tr><td class="k">metre_den</td><td class="v">Den</td><td class="v">1 … 64</td></tr>
+        <tr><td class="k">speed</td><td class="v">Speed</td><td class="v">−12 · −7 · 1x · +7 · +12 · 33 · 45</td></tr>
+        <tr><td class="k">echo_type</td><td class="v">Echo Type</td><td class="v">13 voices</td></tr>
+        <tr><td class="k">echo_tone</td><td class="v">Echo Tone</td><td class="v">0 … 1</td></tr>
+        <tr><td class="k">echo_level</td><td class="v">Echo Level</td><td class="v">0 … 1</td></tr>
+        <tr><td class="k">echo_fb</td><td class="v">Echo Feedback</td><td class="v">0 … 1, capped</td></tr>
+      </table>
+      <table>
+        <caption>Deck B &mdash; Chamber</caption>
+        <tr><th>Key</th><th>Control</th><th>Range</th></tr>
+        <tr><td class="k">reverb</td><td class="v">Reverb</td><td class="v">0 … 1</td></tr>
+        <tr><td class="k">rev_mode</td><td class="v">Reverb Mode</td><td class="v">Room · Plate · Hall</td></tr>
+        <tr><td class="k">rev_bass</td><td class="v">Bass Decay</td><td class="v">0 … 1</td></tr>
+        <tr><td class="k">rev_mid</td><td class="v">Mid Decay</td><td class="v">0 … 1</td></tr>
+        <tr><td class="k">rev_treble</td><td class="v">Treble Damp</td><td class="v">0 … 1</td></tr>
+        <tr><td class="k">rattle</td><td class="v">Thunder</td><td class="v">0 … 1, default 0.5</td></tr>
+      </table>
+      <table>
+        <caption>Deck C &mdash; Console and Matrix</caption>
+        <tr><th>Key</th><th>Control</th><th>Range</th></tr>
+        <tr><td class="k">filt_type</td><td class="v">Filter Type</td><td class="v">SmoothLP · SmoothBP · SmoothHP · GritLP · GritBP · GritHP · GritNotch · Hybrid</td></tr>
+        <tr><td class="k">cutoff</td><td class="v">Cutoff</td><td class="v">0 … 1 &mdash; 20 Hz to 20 kHz</td></tr>
+        <tr><td class="k">reso</td><td class="v">Resonance</td><td class="v">0 … 1</td></tr>
+        <tr><td class="k">stereo</td><td class="v">Width</td><td class="v">Mono · Stereo · Stereo Wide</td></tr>
+        <tr><td class="k">mix</td><td class="v">Mix</td><td class="v">0 … 1, dry against wet</td></tr>
+        <tr><td class="k">s1_src … s4_src</td><td class="v">Mod Source 1–4</td><td class="v">None · LFO A · LFO B · S&amp;H · Env</td></tr>
+        <tr><td class="k">s1_dst … s4_dst</td><td class="v">Mod Target 1–4</td><td class="v">15 destinations</td></tr>
+        <tr><td class="k">s1_amt … s4_amt</td><td class="v">Mod Depth 1–4</td><td class="v">−1 … +1</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="manual" id="rigging">
+    <div class="wrap">
+      <img src="img/pyramid-eye.png" alt="The pyramid and eye.">
+      <h2>Rigging</h2>
+      <p>Cross-compile in Docker, stage atomically, restart the Move. The package is flat &mdash; <span style="font-family:var(--mono)">gematria.so</span>, <span style="font-family:var(--mono)">module.json</span> and <span style="font-family:var(--mono)">help.json</span> sit at the top level and extract straight into the module folder.</p>
+      <div class="cta">
+        <a class="btn" href="Gematria-manual.pdf">The manual &mdash; four pages</a>
+        <a class="btn ghost" href="https://github.com/elliotmross-max/gematria">Source</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <img class="banner" src="img/collage.png" alt="Moongriffin — cosmic Egypt and Jamaica.">
+    <div class="row">
+      <span>Moongriffin &nbsp;·&nbsp; Instrument No. 1 &nbsp;·&nbsp; Gematria v0.5.0</span>
+      <span>MIT &nbsp;·&nbsp; Schwung audio FX for Ableton Move</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
