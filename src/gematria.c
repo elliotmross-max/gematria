@@ -403,12 +403,12 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
         if (v > 2) v = 2;
         s->p_shape = v;
     } else if (!strcmp(key, "rev_mode")) {
-        s->p_rev_mode = (int)gm_clampf((float)v, 0.0f, 3.0f);
+        s->p_rev_mode = (int)gm_clampf((float)v, 0.0f, (float)(GM_REV_TYPES - 1));
     } else if (!strcmp(key, "stereo")) {
         if (v < 0) v = 0;
         if (v > 2) v = 2;
         s->p_stereo = v;
-        s->p_rev_mode = (int)gm_clampf((float)v, 0.0f, 3.0f);
+        s->p_rev_mode = (int)gm_clampf((float)v, 0.0f, (float)(GM_REV_TYPES - 1));
     } else if (!strcmp(key, "echo_type")) {
         s->p_echo_type = (int)gm_clampf((float)v, 0.0f, (float)(GM_ECHO_TYPES - 1));
     } else if (!strcmp(key, "pattern")) {
@@ -636,8 +636,13 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
             if (s->p_rev_mode == 3 && s->eff_reverb > 0.0001f) {
                 /* A tank that is knocked rings far longer than a noise blip:
                  * the metal ticks, the spring chirps, the chassis thumps. */
-                s->rv_burst = (float)(0.110f * s->sr);
-                s->rv_burst_amt = s->p_rattle * s->eff_reverb;
+                if (s->p_rattle > 0.0f) {
+                    s->rv_burst = (float)(0.110f * s->sr);
+                    s->rv_burst_amt = s->p_rattle * s->eff_reverb;
+                } else {
+                    s->rv_burst = 0.0f;
+                    s->rv_burst_amt = 0.0f;
+                }
                 s->rv_thud_ph = 0.0f;      /* the metal thud, not just noise */
                 s->rv_hp = 0.0f;
             }

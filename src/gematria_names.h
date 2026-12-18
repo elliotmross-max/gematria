@@ -19,12 +19,11 @@ static const char *const GMT_OPTS_PATTERN[] = { "Fwd", "Rev", "Pend", "Step", "S
 #define GMT_PATTERN_STUTR 4
 #define GMT_PATTERN_COUNT 5
 
-static const char *const GMT_OPTS_REV_MODE[] = { "Room", "Plate", "Hall", "Spring", 0 };
+static const char *const GMT_OPTS_REV_MODE[] = { "Room", "Plate", "Hall", 0 };
 #define GMT_REV_MODE_ROOM 0
 #define GMT_REV_MODE_PLATE 1
 #define GMT_REV_MODE_HALL 2
-#define GMT_REV_MODE_SPRING 3
-#define GMT_REV_MODE_COUNT 4
+#define GMT_REV_MODE_COUNT 3
 
 static const char *const GMT_OPTS_FILT_TYPE[] = { "SmoothLP", "SmoothBP", "SmoothHP", "GritLP", "GritBP", "GritHP", "GritNotch", "Hybrid", 0 };
 #define GMT_FILT_TYPE_SMOOTHLP 0
