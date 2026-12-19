@@ -2,29 +2,6 @@
 #ifndef GEMATRIA_NAMES_H
 #define GEMATRIA_NAMES_H
 
-static const char *const GMT_OPTS_ECHO_DIV[] = { "1/16", "1/8", "3/16", "1/4", "3/8", "1/2", 0 };
-#define GMT_ECHO_DIV_1_16 0
-#define GMT_ECHO_DIV_1_8 1
-#define GMT_ECHO_DIV_3_16 2
-#define GMT_ECHO_DIV_1_4 3
-#define GMT_ECHO_DIV_3_8 4
-#define GMT_ECHO_DIV_1_2 5
-#define GMT_ECHO_DIV_COUNT 6
-
-static const char *const GMT_OPTS_PATTERN[] = { "Fwd", "Rev", "Pend", "Step", "Stutr", 0 };
-#define GMT_PATTERN_FWD 0
-#define GMT_PATTERN_REV 1
-#define GMT_PATTERN_PEND 2
-#define GMT_PATTERN_STEP 3
-#define GMT_PATTERN_STUTR 4
-#define GMT_PATTERN_COUNT 5
-
-static const char *const GMT_OPTS_REV_MODE[] = { "Room", "Plate", "Hall", 0 };
-#define GMT_REV_MODE_ROOM 0
-#define GMT_REV_MODE_PLATE 1
-#define GMT_REV_MODE_HALL 2
-#define GMT_REV_MODE_COUNT 3
-
 static const char *const GMT_OPTS_FILT_TYPE[] = { "SmoothLP", "SmoothBP", "SmoothHP", "GritLP", "GritBP", "GritHP", "GritNotch", "Hybrid", 0 };
 #define GMT_FILT_TYPE_SMOOTHLP 0
 #define GMT_FILT_TYPE_SMOOTHBP 1
@@ -36,49 +13,108 @@ static const char *const GMT_OPTS_FILT_TYPE[] = { "SmoothLP", "SmoothBP", "Smoot
 #define GMT_FILT_TYPE_HYBRID 7
 #define GMT_FILT_TYPE_COUNT 8
 
-static const char *const GMT_OPTS_S1_SRC[] = { "None", "LFO A", "LFO B", "Sample & Hold", "Envelope Follower", 0 };
+static const char *const GMT_OPTS_ORDER[] = { "Pre", "Post", 0 };
+#define GMT_ORDER_PRE 0
+#define GMT_ORDER_POST 1
+#define GMT_ORDER_COUNT 2
+
+static const char *const GMT_OPTS_SHAPE[] = { "Sine", "Tri", "Square", 0 };
+#define GMT_SHAPE_SINE 0
+#define GMT_SHAPE_TRI 1
+#define GMT_SHAPE_SQUARE 2
+#define GMT_SHAPE_COUNT 3
+
+static const char *const GMT_OPTS_STEREO[] = { "Mono", "Stereo", "Stereo Wide", 0 };
+#define GMT_STEREO_MONO 0
+#define GMT_STEREO_STEREO 1
+#define GMT_STEREO_STEREO_WIDE 2
+#define GMT_STEREO_COUNT 3
+
+static const char *const GMT_OPTS_ECHO_DIV[] = { "1/16", "1/8", "3/16", "1/4", "3/8", "1/2", 0 };
+#define GMT_ECHO_DIV_1_16 0
+#define GMT_ECHO_DIV_1_8 1
+#define GMT_ECHO_DIV_3_16 2
+#define GMT_ECHO_DIV_1_4 3
+#define GMT_ECHO_DIV_3_8 4
+#define GMT_ECHO_DIV_1_2 5
+#define GMT_ECHO_DIV_COUNT 6
+
+static const char *const GMT_OPTS_ECHO_TYPE[] = { "Drum Multi-Tap", "Chorus Analog", "Flag Sweep", "Studio Mod", "Reverse Mod", "Dark BBD", "Twin-Drum", "Tube Reel", "Multi-Head Tape", "Hybrid Cluster", "Octave Reverse", "Tape Sketchpad", "Harmonic Reso", 0 };
+#define GMT_ECHO_TYPE_DRUM_MULTI_TAP 0
+#define GMT_ECHO_TYPE_CHORUS_ANALOG 1
+#define GMT_ECHO_TYPE_FLAG_SWEEP 2
+#define GMT_ECHO_TYPE_STUDIO_MOD 3
+#define GMT_ECHO_TYPE_REVERSE_MOD 4
+#define GMT_ECHO_TYPE_DARK_BBD 5
+#define GMT_ECHO_TYPE_TWIN_DRUM 6
+#define GMT_ECHO_TYPE_TUBE_REEL 7
+#define GMT_ECHO_TYPE_MULTI_HEAD_TAPE 8
+#define GMT_ECHO_TYPE_HYBRID_CLUSTER 9
+#define GMT_ECHO_TYPE_OCTAVE_REVERSE 10
+#define GMT_ECHO_TYPE_TAPE_SKETCHPAD 11
+#define GMT_ECHO_TYPE_HARMONIC_RESO 12
+#define GMT_ECHO_TYPE_COUNT 13
+
+static const char *const GMT_OPTS_PATTERN[] = { "Fwd", "Rev", "Pend", "Step", "Stutr", 0 };
+#define GMT_PATTERN_FWD 0
+#define GMT_PATTERN_REV 1
+#define GMT_PATTERN_PEND 2
+#define GMT_PATTERN_STEP 3
+#define GMT_PATTERN_STUTR 4
+#define GMT_PATTERN_COUNT 5
+
+static const char *const GMT_OPTS_TAPE[] = { "-12", "-7", "0", "+7", "+12", 0 };
+#define GMT_TAPE_12 0
+#define GMT_TAPE_7 1
+#define GMT_TAPE_0 2
+#define GMT_TAPE_7 3
+#define GMT_TAPE_12 4
+#define GMT_TAPE_COUNT 5
+
+static const char *const GMT_OPTS_REV_MODE[] = { "Room", "Plate", "Hall", "Spring", 0 };
+#define GMT_REV_MODE_ROOM 0
+#define GMT_REV_MODE_PLATE 1
+#define GMT_REV_MODE_HALL 2
+#define GMT_REV_MODE_SPRING 3
+#define GMT_REV_MODE_COUNT 4
+
+static const char *const GMT_OPTS_S1_SRC[] = { "None", "ClkA", "ClkB", "S/H", "Env", 0 };
 #define GMT_S1_SRC_NONE 0
-#define GMT_S1_SRC_LFO_A 1
-#define GMT_S1_SRC_LFO_B 2
-#define GMT_S1_SRC_SAMPLE_HOLD 3
-#define GMT_S1_SRC_ENVELOPE_FOLLOWER 4
+#define GMT_S1_SRC_CLKA 1
+#define GMT_S1_SRC_CLKB 2
+#define GMT_S1_SRC_S_H 3
+#define GMT_S1_SRC_ENV 4
 #define GMT_S1_SRC_COUNT 5
 
-static const char *const GMT_OPTS_S1_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "EchoTone", "EchoLevel", "Reverb", "RevMid", "Mix", "Swing", "Output", "Sweep", "Echo Time", "Clock", "Speed", 0 };
+static const char *const GMT_OPTS_S1_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "Tone", "Reverb", "Mix", "Swing", 0 };
 #define GMT_S1_DST_NONE 0
 #define GMT_S1_DST_CUTOFF 1
 #define GMT_S1_DST_RESO 2
 #define GMT_S1_DST_ECHOFB 3
-#define GMT_S1_DST_ECHOTONE 4
-#define GMT_S1_DST_ECHOLEVEL 5
-#define GMT_S1_DST_REVERB 6
-#define GMT_S1_DST_REVMID 7
-#define GMT_S1_DST_MIX 8
-#define GMT_S1_DST_SWING 9
-#define GMT_S1_DST_OUTPUT 10
-#define GMT_S1_DST_SWEEP 11
-#define GMT_S1_DST_ECHO_TIME 12
-#define GMT_S1_DST_CLOCK 13
-#define GMT_S1_DST_SPEED 14
-#define GMT_S1_DST_COUNT 15
+#define GMT_S1_DST_TONE 4
+#define GMT_S1_DST_REVERB 5
+#define GMT_S1_DST_MIX 6
+#define GMT_S1_DST_SWING 7
+#define GMT_S1_DST_COUNT 8
 
-static const char *const GMT_OPTS_S2_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "EchoTone", "EchoLevel", "Reverb", "RevMid", "Mix", "Swing", "Output", "Sweep", "Echo Time", "Clock", "Speed", 0 };
+static const char *const GMT_OPTS_S2_SRC[] = { "None", "LFO A", "LFO B", "Sample & Hold", "Envelope Follower", 0 };
+#define GMT_S2_SRC_NONE 0
+#define GMT_S2_SRC_LFO_A 1
+#define GMT_S2_SRC_LFO_B 2
+#define GMT_S2_SRC_SAMPLE_HOLD 3
+#define GMT_S2_SRC_ENVELOPE_FOLLOWER 4
+#define GMT_S2_SRC_COUNT 5
+
+static const char *const GMT_OPTS_S2_DST[] = { "None", "Cutoff", "Reso", "EchoFb", "Tone", "Reverb", "Mix", "Swing", 0 };
 #define GMT_S2_DST_NONE 0
 #define GMT_S2_DST_CUTOFF 1
 #define GMT_S2_DST_RESO 2
 #define GMT_S2_DST_ECHOFB 3
-#define GMT_S2_DST_ECHOTONE 4
-#define GMT_S2_DST_ECHOLEVEL 5
-#define GMT_S2_DST_REVERB 6
-#define GMT_S2_DST_REVMID 7
-#define GMT_S2_DST_MIX 8
-#define GMT_S2_DST_SWING 9
-#define GMT_S2_DST_OUTPUT 10
-#define GMT_S2_DST_SWEEP 11
-#define GMT_S2_DST_ECHO_TIME 12
-#define GMT_S2_DST_CLOCK 13
-#define GMT_S2_DST_SPEED 14
-#define GMT_S2_DST_COUNT 15
+#define GMT_S2_DST_TONE 4
+#define GMT_S2_DST_REVERB 5
+#define GMT_S2_DST_MIX 6
+#define GMT_S2_DST_SWING 7
+#define GMT_S2_DST_COUNT 8
 
 static const char *const GMT_OPTS_S3_SRC[] = { "None", "LFO A", "LFO B", "Sample & Hold", "Envelope Follower", 0 };
 #define GMT_S3_SRC_NONE 0
@@ -132,48 +168,31 @@ static const char *const GMT_OPTS_S4_DST[] = { "None", "Cutoff", "Reso", "EchoFb
 #define GMT_S4_DST_SPEED 14
 #define GMT_S4_DST_COUNT 15
 
-static const char *const GMT_OPTS_S2_SRC[] = { "None", "LFO A", "LFO B", "Sample & Hold", "Envelope Follower", 0 };
-#define GMT_S2_SRC_NONE 0
-#define GMT_S2_SRC_LFO_A 1
-#define GMT_S2_SRC_LFO_B 2
-#define GMT_S2_SRC_SAMPLE_HOLD 3
-#define GMT_S2_SRC_ENVELOPE_FOLLOWER 4
-#define GMT_S2_SRC_COUNT 5
+static const char *const GMT_OPTS_CIRCUIT[] = { "Off", "Clean", "Tube", "FET", "VCA", "Optical", "Diode", 0 };
+#define GMT_CIRCUIT_OFF 0
+#define GMT_CIRCUIT_CLEAN 1
+#define GMT_CIRCUIT_TUBE 2
+#define GMT_CIRCUIT_FET 3
+#define GMT_CIRCUIT_VCA 4
+#define GMT_CIRCUIT_OPTICAL 5
+#define GMT_CIRCUIT_DIODE 6
+#define GMT_CIRCUIT_COUNT 7
 
-static const char *const GMT_OPTS_STEREO[] = { "Mono", "Stereo", "Stereo Wide", 0 };
-#define GMT_STEREO_MONO 0
-#define GMT_STEREO_STEREO 1
-#define GMT_STEREO_STEREO_WIDE 2
-#define GMT_STEREO_COUNT 3
+static const char *const GMT_OPTS_DECODER[] = { "Clean", "Warm", "Worn", "Buried", "Lost", 0 };
+#define GMT_DECODER_CLEAN 0
+#define GMT_DECODER_WARM 1
+#define GMT_DECODER_WORN 2
+#define GMT_DECODER_BURIED 3
+#define GMT_DECODER_LOST 4
+#define GMT_DECODER_COUNT 5
 
-static const char *const GMT_OPTS_SPEED[] = { "Stop", "33", "-12", "-7", "1x", "+7", "+12", "45", "78", 0 };
+static const char *const GMT_OPTS_SPEED[] = { "Stop", "33", "45", "78", 0 };
 #define GMT_SPEED_STOP 0
 #define GMT_SPEED_33 1
-#define GMT_SPEED_12 2
-#define GMT_SPEED_7 3
-#define GMT_SPEED_1X 4
-#define GMT_SPEED_7 5
-#define GMT_SPEED_12 6
-#define GMT_SPEED_45 7
-#define GMT_SPEED_78 8
-#define GMT_SPEED_COUNT 9
+#define GMT_SPEED_45 2
+#define GMT_SPEED_78 3
+#define GMT_SPEED_COUNT 4
 
-static const char *const GMT_OPTS_ECHO_TYPE[] = { "Drum Multi-Tap", "Chorus Analog", "Flag Sweep", "Studio Mod", "Reverse Mod", "Dark BBD", "Twin-Drum", "Tube Reel", "Multi-Head Tape", "Hybrid Cluster", "Octave Reverse", "Tape Sketchpad", "Harmonic Reso", 0 };
-#define GMT_ECHO_TYPE_DRUM_MULTI_TAP 0
-#define GMT_ECHO_TYPE_CHORUS_ANALOG 1
-#define GMT_ECHO_TYPE_FLAG_SWEEP 2
-#define GMT_ECHO_TYPE_STUDIO_MOD 3
-#define GMT_ECHO_TYPE_REVERSE_MOD 4
-#define GMT_ECHO_TYPE_DARK_BBD 5
-#define GMT_ECHO_TYPE_TWIN_DRUM 6
-#define GMT_ECHO_TYPE_TUBE_REEL 7
-#define GMT_ECHO_TYPE_MULTI_HEAD_TAPE 8
-#define GMT_ECHO_TYPE_HYBRID_CLUSTER 9
-#define GMT_ECHO_TYPE_OCTAVE_REVERSE 10
-#define GMT_ECHO_TYPE_TAPE_SKETCHPAD 11
-#define GMT_ECHO_TYPE_HARMONIC_RESO 12
-#define GMT_ECHO_TYPE_COUNT 13
-
-static const char *const GMT_INT_KEYS[] = { "echo_div", "pattern", "metre_num", "metre_den", "rev_mode", "filt_type", "s1_src", "s1_dst", "s2_dst", "s3_src", "s3_dst", "s4_src", "s4_dst", "s2_src", "stereo", "speed", "echo_type", 0 };
+static const char *const GMT_INT_KEYS[] = { "filt_type", "order", "shape", "stereo", "echo_div", "echo_type", "pattern", "tape", "metre_num", "metre_den", "rev_mode", "s1_src", "s1_dst", "s2_src", "s2_dst", "s3_src", "s3_dst", "s4_src", "s4_dst", "circuit", "decoder", "speed", 0 };
 
 #endif

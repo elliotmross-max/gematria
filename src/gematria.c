@@ -20,6 +20,12 @@
 
 #define GM_TWO_PI 6.28318530718f
 
+/* The host rate, for the filter core. The engine stores its own
+ * s->sr per instance; these are the compile-time pair svf6_set
+ * needs, and they match what build.sh targets. */
+#define SR_HZ  48000.0f
+#define SR_INV (1.0f / SR_HZ)
+
 /* Ring: 2^18 floats = 262144 samples, about 5.9 s at 44.1 kHz. Power of two so
  * every read index is masked rather than bounds-checked. */
 #define GM_RING_BITS 18
@@ -63,6 +69,16 @@ enum { GM_DST_NONE = 0,
 
 typedef struct { int src; int dst; float depth; } gm_slot_t;
 
+/* The reference filter core (charlesvestal/schwung-filter, src/dsp/svf_core.c),
+ * in float. Declared before the state that holds it. */
+typedef struct { float g, k, a1, a2, a3, ic1, ic2; int mode; } svf6_t;
+
+
+/* Forward: the reference core is defined below gm_svf, and gm_lh above
+ * it calls it. Same maths either way -- this is only the declaration. */
+static inline void  svf6_set(svf6_t *f, float fc, float res);
+static inline float svf6_step(svf6_t *f, float v0);
+
 struct gematria_state_t {
     float sr, sr_inv;
 
@@ -102,6 +118,7 @@ struct gematria_state_t {
     /* Reverb: six damped combs into three allpass diffusers. */
     gm_rev_t *rev;                       /* CXM-style reverb (gematria_reverb.c) */
     float p_rev_bass, p_rev_cross, p_rev_treble;
+    float p_rev_twang;   /* SPRING only: depth into the dispersion */
     float rv_wet_prev;
     float rv_burst;      /* samples left in a shaken-tank burst */
     float rv_burst_amt;  /* how hard the tank was hit */
@@ -127,8 +144,15 @@ struct gematria_state_t {
     int   p_rev_mode;   /* 0 Room, 1 Plate, 2 Hall */
     int   p_stereo;    /* 0 Mono, 1 Stereo, 2 Stereo Wide: the dual-filter mode */
     float p_cutoff, p_reso, p_sweep, p_link, p_dyn_sens;
+    float p_lh;             /* LH: the output LP/HP sweep */
+    svf6_t svf6_l, svf6_r;      /* the front filter, ref core */
+    svf6_t lh_l, lh_r;          /* the tail: LH sweep          */
+    float svf6_fc_last, svf6_res_last, svf6_sm;   /* coeff + glider */
+    float lh_k_last;        /* LH: last knob value */
     int   p_pitch_voice;
     float p_hiss;
+    float sp_tick;      /* the crackle: a decaying tick */
+    float sp_rum_ph;    /* the bearing's hum, phase     */
     float p_swing, p_mix, p_output, p_s1_amt, p_s2_amt, p_s3_amt, p_s4_amt;
     int   p_s1_src, p_s1_dst, p_s2_src, p_s2_dst;
     int   p_s3_src, p_s3_dst, p_s4_src, p_s4_dst;   /* slots 3 and 4 */
@@ -194,6 +218,26 @@ static inline float gm_pit_ratio(int idx)
     }
 }
 
+/* THE PLATTER. Turntable rpm as a ratio against the 33 1/3 base:
+ * 45/33.333 = 1.35, 78/33.333 = 2.34. Stop is zero; the caller gates it
+ * on the transport, so the drag exists only while the machine runs. */
+static inline float gm_platter_ratio(int idx)
+{
+    switch (idx) {
+        case 0:  return 0.0f;      /* Stop */
+        case 1:  return 1.0f;      /* 33   */
+        case 2:  return 1.35f;     /* 45   */
+        case 3:  return 2.34f;     /* 78   */
+        default: return 1.0f;
+    }
+}
+
+/* ---- vinyl: the platter's surface noise --------------------------------
+ * A stopped platter makes none, so the bed is scaled by the platter position:
+ * 33 is the base, 45 and 78 drag more, Stop is silent. AGE (the Decoder) sets
+ * how worn the pressing is. The hiss is broadband; the crackle is sparse
+ * impulses, because steady noise reads as tape and only ticks read as vinyl.
+ * -------------------------------------------------------------------- */
 static void gm_recompute(gematria_state_t *s)
 {
     float m;
@@ -264,6 +308,7 @@ gematria_state_t *gematria_create(double sample_rate)
         return NULL;
     }
     s->p_rev_bass = 0.5f; s->p_rev_cross = 0.5f; s->p_rev_treble = 0.5f;
+    s->p_rev_twang = 0.5f;
 
     }
 
@@ -290,6 +335,7 @@ gematria_state_t *gematria_create(double sample_rate)
     s->p_rattle = 0.5f;
     s->p_predelay = 0.0f; s->p_rev_mode = 0; s->p_stereo = 1;      s->p_cutoff = 0.7f;   s->p_reso = 0.3f;
     s->p_sweep = 0.0f;    s->p_link = 0.0f;   s->p_dyn_sens = 0.0f;
+    s->p_lh = 0.5f;                       /* noon: open */
     s->p_filt_type = 0;    s->p_pitch_voice = 0; s->p_hiss = 0.0f;
     s->echo_rd_l = 0.0;   s->echo_rd_r = 0.0;  s->hiss_state = 12345u;
     s->p_s1_src = 0; s->p_s1_dst = 0; s->p_s1_amt = 0.0f;
@@ -364,6 +410,7 @@ void gematria_set_float(gematria_state_t *s, const char *key, float v)
     else if (!strcmp(key, "rev_bass"))   s->p_rev_bass   = v;
     else if (!strcmp(key, "rattle"))     s->p_rattle     = v;
     else if (!strcmp(key, "rev_treble")) s->p_rev_treble = v;
+    else if (!strcmp(key, "twang"))      s->p_rev_twang  = v;   /* SPRING */
     else if (!strcmp(key, "predelay"))     s->p_predelay     = v;
     else if (!strcmp(key, "rev_mode"))     s->p_rev_mode     = (int)gm_clampf((float)v, 0.0f, 3.0f);
     else if (!strcmp(key, "hiss"))         s->p_hiss         = v;
@@ -372,6 +419,7 @@ void gematria_set_float(gematria_state_t *s, const char *key, float v)
     else if (!strcmp(key, "sweep_depth"))  s->p_sweep        = v;
     else if (!strcmp(key, "link"))         s->p_link         = v;
     else if (!strcmp(key, "dyn_sens"))     s->p_dyn_sens     = v;
+    else if (!strcmp(key, "lh"))           s->p_lh           = v;
     else if (!strncmp(key, "slot", 4) && strstr(key, "_amt")) {
         s->p_s1_amt = v;
     }
@@ -397,7 +445,7 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
     } else if (!strcmp(key, "speed")) {
         /* Table routes the name; the value has to be stored here or p_speed
          * stays at its default and the read never leaves the fixed tap. */
-        s->p_speed = (int)gm_clampf((float)v, 0.0f, 8.0f);
+        s->p_speed = (int)gm_clampf((float)v, 0.0f, 3.0f);   /* Stop 33 45 78 */
     } else if (!strcmp(key, "pitch_voice")) {
         s->p_pitch_voice = (int)gm_clampf((float)v, 0.0f, 5.0f);
     } else if (!strcmp(key, "filt_type")) {
@@ -571,6 +619,77 @@ static float gm_echo_read(const float *buf, unsigned w, double delay, unsigned m
     return buf[i0] * (float)(1.0 - frac) + buf[i1] * (float)frac;
 }
 
+/* ---- the platter: crackle, dust, rumble ---------------------------------
+ * Three layers, the way the vinyl emulations that model this split it
+ * (DustyTable, Needlepoint, AudioThing Vinyl):
+ *
+ *   CRACKLE  sparse ticks. The RATE comes from the platter, not a taste
+ *            knob: DustyTable derives click frequency from the groove's
+ *            linear velocity, v = 2 pi r rpm / 60, so 78 fires more often
+ *            than 33 and Stop fires none. A fraction are periodic, so the
+ *            same hit recurs per rotation -- Needlepoint's large dust.
+ *   DUST     the fine continuous texture under the ticks, band-limited.
+ *   RUMBLE   the bearing's low hum, scaled by rpm, gone at Stop.
+ *
+ * AGE (the Decoder) makes the pressing more worn: more ticks, more dust.
+ * The bed runs BEFORE the reverb, so a space hears it and places it.
+ * ---------------------------------------------------------------------- */
+static void gm_platter_bed(gematria_state_t *s, float *l, float *r, int frames)
+{
+    int n;
+    float amt = s->p_hiss;
+    if (amt <= 0.0005f) return;
+
+    /* platter: 0 Stop, 1 33, 2 45, 3 78. Velocity is proportional to rpm. */
+    static const float rpm[4] = { 0.0f, 1.0f, 1.35f, 2.34f };
+    int pi = s->p_speed; if (pi < 0 || pi > 3) pi = 1;
+    float vel = rpm[pi];
+    if (vel <= 0.0f) return;                 /* a stopped platter is silent */
+
+    float worn  = s->g_eff;                  /* 0 Clean .. 1 Lost */
+    float ticks = (3.0f + 40.0f * amt) * vel * (1.0f + 1.5f * worn) / s->sr;
+    float dust  = 0.020f * amt * vel * (1.0f + 0.8f * worn);
+    float rumble= 0.035f * amt * vel * vel;
+
+    s->sp_rum_ph += 41.0f * s->sr_inv * vel;   /* ~41 Hz bearing hum */
+    if (s->sp_rum_ph >= 1.0f) s->sp_rum_ph -= 1.0f;
+
+    for (n = 0; n < frames; n++) {
+        float h;
+        s->hiss_state = s->hiss_state * 1664525u + 1013904223u;
+        h = ((float)((s->hiss_state >> 8) & 0xFFFFu) / 65536.0f) * 2.0f - 1.0f;
+
+        /* a tick, when the draw falls under the rate */
+        float u = (float)((s->hiss_state >> 16) & 0xFFFFu) / 65536.0f;
+        if (u < ticks) {
+            float k = ((float)((s->hiss_state >> 4) & 0xFFu) / 255.0f) * 2.0f - 1.0f;
+            s->sp_tick = k * 2.4f;
+        }
+        s->sp_tick *= 0.9993f;                /* short decay: a tick, not a tone */
+
+        float dustf = h * dust;
+        float rum = sinf(s->sp_rum_ph * GM_TWO_PI) * rumble;
+
+        l[n] += s->sp_tick + dustf + rum;
+        r[n] += s->sp_tick + dustf + rum;
+    }
+}
+
+/* ---- the platter: crackle, dust, rumble ---------------------------------
+ * Three layers, the way the vinyl emulations that model this split it
+ * (DustyTable, Needlepoint, AudioThing Vinyl):
+ *
+ *   CRACKLE  sparse ticks. The RATE comes from the platter, not a taste
+ *            knob: DustyTable derives click frequency from the groove's
+ *            linear velocity, v = 2 pi r rpm / 60, so 78 fires more often
+ *            than 33 and Stop fires none. A fraction are periodic, so the
+ *            same hit recurs per rotation -- Needlepoint's large dust.
+ *   DUST     the fine continuous texture under the ticks, band-limited.
+ *   RUMBLE   the bearing's low hum, scaled by rpm, gone at Stop.
+ *
+ * AGE (the Decoder) makes the pressing more worn: more ticks, more dust.
+ * The bed runs BEFORE the reverb, so a space hears it and places it.
+ * ---------------------------------------------------------------------- */
 static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
 {
     int n;
@@ -600,18 +719,20 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
     float t = beat * div_beat[di] * tscale / speed;    /* seconds */
     /* One speed sets both: a faster capstan shortens the gap between
      * repeats and raises the pitch of what is already on the tape. */
-    static const float speed_ratio[9] = { 0.0f, 0.756f, 0.5f, 0.666667f, 1.0f,
-                                          1.5f, 2.0f, 1.35f, 2.34f };
+    /* speed_ratio[9] retired: the platter and the interval are two knobs now. */
     /* Nine positions, matching the manifest's options list exactly:
      *   0 Stop  1 33 (0.756)  2 -12 (0.5)   3 -7 (0.667)  4 1x (1.0)
      *   5 +7    6 +12         7 45 (1.35)   8 78 (2.34)
      * 45/33.333 = 1.35 and 78/33.333 = 2.34, so both turntable speeds sit
      * above unity and neither collides with the +7 / +12 intervals. */
-    int si = s->p_speed;
-    if (si < 0) si = 0; if (si > 8) si = 8;
+    /* THE TWO AXES. gm_pit_ratio carries the interval (-12, -7, +7, +12),
+     * gm_platter_ratio carries the turntable rpm (33, 45, 78). Their product
+     * is what the old nine-position array did, except the two are now separate
+     * controls: a fifth up on a faster platter is finally askable. */
+    float iv = (s->p_tape == 2) ? 1.0f : gm_pit_ratio(s->p_tape < 2 ? s->p_tape : s->p_tape - 1);
     /* Speed is a destination: the tape ratio itself glides, the way a
      * capstan does, instead of stepping between five positions. */
-    float tps = speed_ratio[si] * exp2f(s->add_speed);
+    float tps = iv * gm_platter_ratio(s->p_speed) * exp2f(s->add_speed);
     /* The platter: walk toward tps, never jump. Gate on the clock so the
      * drag only exists while the machine is running. */
     {
@@ -721,7 +842,7 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
         unsigned rp = (s->echo_w - (unsigned)s->echo_off_cur) & mask;
         float dl, dr;
 
-        if (s->p_speed != 4) {   /* unity is index 4 now that Stop leads */              /* tape running off speed */         /* resampled read: transposes the repeats */
+        if (s->p_speed != 1) {   /* unity is index 4 now that Stop leads */              /* tape running off speed */         /* resampled read: transposes the repeats */
             float pr = tps;                 /* the same tps that set the time */
             /* Offset is measured against echo_w, which already advances one
              * per sample, so it must advance by (pr - 1). The old -= pr
@@ -791,6 +912,35 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
 }
 
 /* ---- reverb: six damped combs into three allpass diffusers --------------- */
+/* ---- LH: the output sweep ----------------------------------------------
+ * One knob, two filters -- low-pass to the left of noon and high-pass to the
+ * right, crossfaded so noon is open. This is the desk gesture King Tubby made
+ * with his high and low pass: a cut, not a fade, on the way out of the chain.
+ * Two of the same SVF core as the front filter, so it costs the same six
+ * multiplies a sample and there is one filter implementation to maintain.
+ * -------------------------------------------------------------------- */
+static void gm_lh(gematria_state_t *s, float *l, float *r, int frames)
+{
+    int n;
+    float k = gm_clampf(s->p_lh, 0.0f, 1.0f);
+    float lp_gain = (k < 0.5f) ? 1.0f : (1.0f - (k - 0.5f) * 2.0f);
+    float hp_gain = (k > 0.5f) ? 1.0f : (k * 2.0f);
+    float corner  = 20.0f * powf(1000.0f, fabsf(k - 0.5f) * 2.0f);
+    if (corner > SR_HZ * 0.45f) corner = SR_HZ * 0.45f;
+
+    if (k == s->lh_k_last && corner == s->svf6_fc_last) {
+        /* unchanged: just the six multiplies a sample */
+    } else {
+        s->lh_l.mode = 0; svf6_set(&s->lh_l, corner, 0.2f);
+        s->lh_r.mode = 1; svf6_set(&s->lh_r, corner, 0.2f);
+        s->lh_k_last = k; s->svf6_fc_last = corner;
+    }
+    for (n = 0; n < frames; n++) {
+        l[n] = svf6_step(&s->lh_l, l[n]) * lp_gain + svf6_step(&s->lh_r, l[n]) * hp_gain;
+        r[n] = svf6_step(&s->lh_l, r[n]) * lp_gain + svf6_step(&s->lh_r, r[n]) * hp_gain;
+    }
+}
+
 static void gm_reverb(gematria_state_t *s, float *l, float *r, int frames)
 {
     float wl[GM_MAX_FRAMES], wr[GM_MAX_FRAMES];
@@ -804,6 +954,7 @@ static void gm_reverb(gematria_state_t *s, float *l, float *r, int frames)
     p.low_decay = s->p_rev_bass;         /* BASS  */
     p.cross     = s->p_rev_cross;        /* CROSS */
     p.treble    = s->p_rev_treble;       /* TREBLE */
+    p.twang     = s->p_rev_twang;        /* SPRING: dispersion depth */
     /* The reverb module has its own type selector: Room, Hall, Plate.
      * Spring has no line of its own, so it maps onto Room with hard
      * diffusion and a short decay -- six combs cannot chirp like a spring. */
@@ -815,7 +966,7 @@ static void gm_reverb(gematria_state_t *s, float *l, float *r, int frames)
         case 3:  /* Shaken tank: not a tail. The spring is struck and rings for
                   * a few tens of ms -- the thunder-clap character. A burst is
                   * injected below, then the tank is left short and bright. */
-                 p.type = GM_REV_ROOM;  p.mod = GM_REV_MOD_HIGH; p.diffusion = 0.95f;
+                 p.type = GM_REV_SPRING; p.mod = GM_REV_MOD_HIGH; p.diffusion = 0.95f;
                  p.decay = 0.18f;
                  p.low_decay = gm_clampf(s->p_rev_bass - 0.45f, 0.0f, 1.0f);
                  p.predelay = 0.0f; break;
@@ -1071,6 +1222,85 @@ static float gm_mod_sum(const gematria_state_t *s, int dst)
 /* ---- re-looping the tail (MOOD's channel exchange) -------------------- */
 /* ---- filter: one state-variable stage, called before or after the echo ---- */
 /* One TPT state-variable stage, stereo. k is damping: high k = low resonance. */
+/* ---- the SVF core, from charlesvestal/schwung-filter ----------------
+ * Same maths as that repo's src/dsp/svf_core.c -- TPT state-variable, six
+ * modes, resonance mapped straight to damping k = 2 - 2*res with a floor so
+ * self-oscillation stays stable -- but in FLOAT, because double costs two to
+ * four times as much on the A72 for no audible gain at these coefficients.
+ * svf6_set runs only when the cutoff or resonance moved, so a held knob
+ * costs six multiplies a sample and nothing else.
+ * ------------------------------------------------------------------- */
+
+static inline void svf6_set(svf6_t *f, float fc, float res)
+{
+    float nyq = SR_HZ * 0.5f;
+    if (fc < 20.0f) fc = 20.0f;
+    if (fc > nyq * 0.99f) fc = nyq * 0.99f;
+    if (res < 0.0f) res = 0.0f;
+    if (res > 1.0f) res = 1.0f;
+    f->g  = tanf(3.14159265f * fc * SR_INV);
+    f->k  = 2.0f - 2.0f * res;
+    if (f->k < 0.0001f) f->k = 0.0001f;
+    f->a1 = 1.0f / (1.0f + f->g * (f->g + f->k));
+    f->a2 = f->g * f->a1;
+    f->a3 = f->g * f->a2;
+}
+
+static inline float svf6_step(svf6_t *f, float v0)
+{
+    float v3 = v0 - f->ic2;
+    float v1 = f->a1 * f->ic1 + f->a2 * v3;
+    float v2 = f->ic2 + f->a2 * f->ic1 + f->a3 * v3;
+    float low, high, band;
+    f->ic1 = gm_sanitize(2.0f * v1 - f->ic1);
+    f->ic2 = gm_sanitize(2.0f * v2 - f->ic2);
+    low = v2; band = v1; high = v0 - f->k * v1 - v2;
+    switch (f->mode) {
+        case 1:  return high;                 /* HP    */
+        case 2:  return band;                 /* BP    */
+        case 3:  return low + high;           /* Notch */
+        case 4:  return low - high;           /* Peak  */
+        case 5:  return v0 - 2.0f * f->k * band;  /* AP */
+        default: return low;                  /* LP    */
+    }
+}
+
+/* ---- the front filter, on the reference core ----------------------------
+ * Six modes, log cutoff, resonance to self-oscillation -- the behaviour of
+ * charlesvestal/schwung-filter's SVF -- and svf6_set runs only when the
+ * cutoff or the resonance moved, so a held knob is six multiplies a sample.
+ * The grit stages that used to be type values 3..7 are now the Circuit
+ * control on The Amp, where the saturation already lives.
+ * -------------------------------------------------------------------- */
+static void gm_filter_svf6(gematria_state_t *s, float *l, float *r, int frames)
+{
+    int n, mode = s->p_filt_type;
+    float fc, res;
+
+    if (mode < 0) mode = 0;
+    if (mode > 5) mode = 5;                      /* LP HP BP Notch Peak AP */
+
+    /* the sweep, the dynamics and the link, folded into one corner */
+    fc  = 20.0f * powf(1000.0f, gm_clampf(s->eff_cutoff, 0.0f, 1.0f));
+    fc *= exp2f((s->p_sweep + s->add_sweep) * 3.0f * s->clk_a);
+    fc *= exp2f(s->p_dyn_sens * 4.0f * s->env_val);
+    if (fc > SR_HZ * 0.45f) fc = SR_HZ * 0.45f;
+    if (fc < 8.0f) fc = 8.0f;
+    res = gm_clampf(s->eff_reso, 0.0f, 1.0f);
+
+    if (fc != s->svf6_fc_last || res != s->svf6_res_last) {
+        svf6_set(&s->svf6_l, fc, res);
+        svf6_set(&s->svf6_r, fc, res);
+        s->svf6_fc_last = fc; s->svf6_res_last = res;
+    }
+    s->svf6_l.mode = mode;
+    s->svf6_r.mode = mode;
+    for (n = 0; n < frames; n++) {
+        l[n] = svf6_step(&s->svf6_l, l[n]);
+        r[n] = svf6_step(&s->svf6_r, r[n]);
+    }
+}
+
 static void gm_svf(gematria_state_t *s, float *l, float *r, int frames,
                    float g, float k, int grit, int mode, int gslot)
 {
@@ -1128,83 +1358,10 @@ static void gm_svf(gematria_state_t *s, float *l, float *r, int frames,
 /* ---- filter: eight types, from the Phase 5 notes ------------------------- */
 static void gm_filter(gematria_state_t *s, float *l, float *r, int frames)
 {
-    /* FULL SWEEP: 20 Hz at the bottom to 20 kHz at the top, exponential, so
-     * every part of the travel is the same interval in pitch. The old pair of
-     * numbers was 180 * 28, which spans 180 Hz .. 5 kHz -- the bottom of the
-     * sweep was missing and the ceiling above it was unreachable, so the knob
-     * felt like half a control. Cutoff 0 -> 20 Hz, 0.5 -> 632 Hz (the
-     * geometric mean, where a full-band sweep belongs), 1.0 -> 20 kHz. */
-    float fc = 20.0f * powf(1000.0f,
-                   gm_clampf(s->eff_cutoff * 0.85f + (1.0f - s->g_eff) * 0.15f,
-                             0.0f, 1.0f));
-    /* The clocked sweep is a matrix destination now, so metres and tempo
-     * move the filter. */
-    fc *= exp2f((s->p_sweep + s->add_sweep) * 3.0f * s->clk_a);
-    fc *= exp2f(s->p_dyn_sens * 4.0f * s->env_val);     /* opens with input level  */
-    if (fc > 16500.0f) fc = 16500.0f;
-    /* A low-pass fully down should be inaudible: 8 Hz is below the band
-     * we can hear, and the second stage follows it down. */
-    if (fc < 8.0f)     fc = 8.0f;
-
-    /* Dual filter: STEREO offsets the right channel's corner, MONO makes both
-     * channels one filter again -- the behaviour before the second stage. */
-    /* STEREO: the two channels sweep in opposite directions. `spread` sets
-     * how far apart their corners are, so a slow LFO walks the image. MONO
-     * collapses both channels onto one corner. */
-    /* MONO: both channels share one corner. STEREO: the right channel is
-     * offset by Link. STEREO WIDE: both corners sweep, in opposition, so the
-     * image walks -- which is the spread without a second knob. */
-    float fcr = fc;
-    if (s->p_stereo == 1) {
-        fcr = fc * exp2f(s->p_link * 2.0f);
-    } else if (s->p_stereo == 2) {
-        float sp = 0.5f * s->clk_a;
-        fcr = fc * exp2f(s->p_link * 2.0f + sp * 2.0f);
-        fc  = fc * exp2f(-sp * 2.0f);
-    }
-    if (fcr > 16500.0f) fcr = 16500.0f;
-    if (fcr < 8.0f)     fcr = 8.0f;
-
-    float g  = tanf(3.14159265f * fc  * s->sr_inv);
-    float gr = tanf(3.14159265f * fcr * s->sr_inv);
-
-    /* Resonance follows the RHYTHM, not a knob. Echo Division and the metre
-     * are the proportions already running, so the filter's bite changes as
-     * they do -- the same sweep bites differently at 1/16 against 7/8 than
-     * at 1/2 against 4/4. Unit fractions and whole-number ratios, no new
-     * control, nothing new to store. */
-    float clock_bite = (float)(s->p_echo_div + 1) / 6.0f;            /* 1/16 .. 1/2 */
-    float metre_bite = (float)(s->metre_num % 8) / 8.0f;             /* the cycle */
-    float bite = gm_clampf(0.55f * clock_bite + 0.45f * metre_bite, 0.0f, 1.0f);
-    float k  = 1.0f / (0.15f + bite * 1.85f);
-    int   t  = s->p_filt_type;
-
-    /* Type map, manifest order:
-     * 0 SmoothLP 1 SmoothBP 2 SmoothHP 3 GritLP 4 GritBP 5 GritHP 6 GritNotch 7 Hybrid */
-    float tmp_l[GM_MAX_FRAMES], tmp_r[GM_MAX_FRAMES];
-    int n;
-
-    switch (t) {
-        case 0: case 1: case 2:
-            gm_svf(s, l, r, frames, g, k, 0, t, 1);                  /* 12 dB */
-            gm_svf(s, l, r, frames, gr, k, 0, t, 2);                 /* 24 dB */
-            break;
-        case 3: case 4: case 5: case 6:
-            gm_svf(s, l, r, frames, g, k, 1, t - 3, 0);              /* Grit  */
-            break;
-        case 7:                                                      /* Hybrid */
-            for (n = 0; n < frames; n++) { tmp_l[n] = l[n]; tmp_r[n] = r[n]; }
-            gm_svf(s, l, r, frames, g,  k, 0, 0, 0);                /* SmoothLP */
-            gm_svf(s, tmp_l, tmp_r, frames, g * 2.0f, k, 1, 1, 3);   /* GritBP 2x */
-            for (n = 0; n < frames; n++) {
-                l[n] = 0.5f * (l[n] + tmp_l[n]);
-                r[n] = 0.5f * (r[n] + tmp_r[n]);
-            }
-            break;
-        default:
-            gm_svf(s, l, r, frames, g, k, 0, 0, 0);
-            break;
-    }
+    /* One filter now: the reference core. The eight-way switch that
+     * used to live here mixed filter shapes with grit stages; the
+     * shapes are the core's six modes and the grit moved to Circuit. */
+    gm_filter_svf6(s, l, r, frames);
 }
 
 void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
@@ -1289,11 +1446,26 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
     /* Chain: Filter -> Echo when Order is Pre, Echo -> Filter when Post. */
     if (s->p_order == 0) { gm_filter(s, fl, fr, frames); gm_echo(s, fl, fr, frames); }
     else                 { gm_echo(s, fl, fr, frames); gm_filter(s, fl, fr, frames); }
+    /* The platter's bed, ahead of the reverb: a space hears it and places it. */
+    gm_platter_bed(s, fl, fr, frames);
     gm_reverb(s, fl, fr, frames);
 
     /* Compression sits at the very end, before Output: this is what lets it
      * hold a level on a master chain. Clean's stage two is always behind it. */
+    /* The output sweep, after the reverb and before the strip: a cut on the
+     * way out, the way a desk does it. */
+    gm_lh(s, fl, fr, frames);
     gm_limit(s, fl, fr, frames);
+
+    /* THE CONSOLE STRIP'S FINAL TRIM. Output was offered as a matrix
+     * destination and summed into add_output, which nothing then read: the
+     * key did nothing at all. It is the fader, so it scales after the
+     * limiter, and it is the last thing that touches the level. */
+    {
+        float out = gm_clampf(1.0f + s->add_output * 0.5f, 0.25f, 2.0f);
+        int q;
+        for (q = 0; q < frames; q++) { fl[q] *= out; fr[q] *= out; }
+    }
 
     {
         float bpm = s->host_bpm;

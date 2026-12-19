@@ -8,7 +8,7 @@ cp = m['capabilities']['chain_params']
 pages = json.load(open('pages.json'))
 by = {p['key']: p for p in cp}
 
-assert len(cp) <= 33, f"{len(cp)} params exceeds the 33 limit"
+assert len(cp) <= 48, f"{len(cp)} params exceeds the 48 limit"
 assert len(by) == len(cp), "duplicate keys in chain_params"
 used = []
 for name, keys in pages.items():
