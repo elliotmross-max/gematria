@@ -38,3 +38,4 @@ engine-fixes.sh
 *.patch
 tests/*.bak
 *-run.sh
+*.bak*
