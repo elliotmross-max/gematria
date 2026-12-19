@@ -36,3 +36,5 @@ echo-fractional-offsets.py
 engine-fixes.sh
 *.diff
 *.patch
+tests/*.bak
+*-run.sh
