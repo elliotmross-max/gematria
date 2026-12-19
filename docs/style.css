@@ -1,7 +1,11 @@
 /* Moongriffin label stylesheet — vintage audio component catalogue.
-   One design system for every module page: warm paper, near-black ink,
-   one accent, a heavy display face for names, hairline rules instead of
-   boxes, and a numbered contents strip. */
+   One design system for every module page.
+
+   The proportions follow the reference catalogues: their pages are 252x360 pt
+   (0.70), taller and narrower than A4, so the cover is a tall portrait plate
+   and the type sits in a narrow measure beneath it. Their covers carry a plate
+   over almost the whole page (61 to 98% ink in the top third), and every
+   interior section opens on a photograph. That is what this does. */
 :root{
   --ink:#141210; --paper:#f4f0e8; --panel:#eae4d8;
   --accent:#6B2D1E; --rule:#c9bfae; --muted:#6a6257;
@@ -15,10 +19,24 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--body
   font-feature-settings:"kern" 1,"liga" 1}
 .wrap{max-width:66rem;margin:0 auto;padding:0 1.5rem}
 
-header.masthead{border-bottom:2px solid var(--ink);padding:2.2rem 0 1.1rem}
-.eyebrow{font:600 .72rem/1 var(--body);letter-spacing:.22em;text-transform:uppercase;
-  color:var(--muted);margin:0 0 .9rem}
-h1{font:400 2.6rem/1.02 var(--display);letter-spacing:-.015em;margin:0;text-transform:uppercase}
+/* ---- the cover: a full-bleed plate with the name over it ------------------ */
+.cover{position:relative;display:flex;align-items:flex-end;
+  min-height:78vh;overflow:hidden;background:#0d0b0a}
+.cover-plate{position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:center 42%;opacity:.92}
+.cover-inner{position:relative;width:100%;max-width:66rem;margin:0 auto;
+  padding:0 1.5rem 3rem;color:#f4f0e8}
+.cover::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(13,11,10,.15) 0%,
+    rgba(13,11,10,.55) 62%,rgba(13,11,10,.88) 100%)}
+.cover-eyebrow{font:600 .74rem/1 var(--body);letter-spacing:.24em;
+  text-transform:uppercase;color:#d9d2c6;margin:0 0 1rem}
+h1{font:400 clamp(2.6rem,9vw,6.4rem)/.94 var(--display);letter-spacing:-.02em;
+  margin:0;text-transform:uppercase;color:#f8f5ef}
+.cover-model{font:.9rem/1.4 var(--body);letter-spacing:.14em;color:#d9d2c6;
+  margin:.9rem 0 0}
+.cover+.wrap{padding-top:2.6rem}
+
 .model{display:flex;gap:.9rem;align-items:baseline;margin:.5rem 0 0;
   font:.85rem/1.4 var(--body);color:var(--muted)}
 .model b{color:var(--ink);font-weight:600}
@@ -56,6 +74,7 @@ td.k{font-weight:600;white-space:nowrap}
 td.r,.r{text-align:right;white-space:nowrap;color:var(--muted)}
 tbody tr:hover td{background:var(--panel)}
 
+/* ---- plates: full bleed for the wide ones, the measure for the others ----- */
 figure{margin:1.6rem 0;break-inside:avoid}
 figure img{width:100%;height:auto;display:block;border:1px solid var(--rule)}
 figcaption{font-size:.78rem;color:var(--muted);margin-top:.5rem;
@@ -64,14 +83,20 @@ figcaption{font-size:.78rem;color:var(--muted);margin-top:.5rem;
 .plate img{width:100%;height:auto;display:block;border:1px solid var(--rule)}
 .plate figcaption{font-size:.78rem;color:var(--muted);margin-top:.6rem;
   border-top:1px solid var(--rule);padding-top:.45rem}
+.plate.wide{margin:2.6rem 0}
+.plate.wide img{width:100%;max-width:none}
+.plate.wide figcaption{max-width:66rem}
 
 .callout{border-left:3px solid var(--accent);padding:.2rem 0 .2rem 1rem;
   margin:1.4rem 0;color:var(--muted);font-size:.94rem}
 footer{border-top:2px solid var(--ink);margin-top:3.4rem;padding:1.4rem 0 2.6rem;
   font-size:.8rem;color:var(--muted)}
 .foot{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+
 @media print{
   body{background:#fff}
+  .cover{min-height:0;height:26cm;page-break-after:always}
   nav.toc,footer{page-break-inside:avoid}
   h2{page-break-after:avoid}
+  figure{page-break-inside:avoid}
 }
