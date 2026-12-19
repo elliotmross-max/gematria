@@ -4,92 +4,116 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gematria · Moongriffin</title>
-<meta name="description" content="A clocked echo, a three-space reverb and a dual filter, locked to host tempo, with a bipolar modulation depth on each slot.">
+<meta name="description" content="A clocked echo, a four-space reverb and a multi-mode filter, locked to host tempo, with a platter axis and a bipolar modulation depth on each slot.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="masthead"><div class="wrap">
   <p class="eyebrow">Moongriffin · audio effect</p>
   <h1>Gematria</h1>
-  <p class="model"><b>GMT · v0.5.0</b><span>Moongriffin</span></p>
+  <p class="model"><b>GMT · v0.6.0</b><span>Moongriffin</span></p>
 </div></header>
 <main class="wrap">
-  <p class="lede">A clocked echo, a three-space reverb and a dual filter, locked to host tempo, with a bipolar modulation depth on each slot.</p>
-  <div class="cols"><p>Three selections are reinterpreted across one fixed control grid. Brew captures and returns what you play, rearranged; Decoder multiplies the ring by a carrier; Wraith holds a tuned resonator below self-oscillation.</p><p>The reverb has three modes — Room, Plate and Hall — with bass, mid and treble decay, a cross control and a pre-delay.</p></div>
+  <p class="lede">A clocked echo, a four-space reverb and a multi-mode filter, locked to host tempo, with a platter axis and a bipolar modulation depth on each slot.</p>
+  <div class="cols"><p>Three selections are reinterpreted across one fixed control grid. Brew captures and returns what you play, rearranged; Decoder multiplies the ring by a carrier; Wraith holds a tuned resonator below self-oscillation.</p><p>The reverb has four spaces — Room, Plate, Hall and Spring — and the filter is a state-variable core with six modes. Six pages of eight knobs each.</p></div>
   <nav class="toc" aria-label="Contents"><ol>
-    <li><a href="#s1">Filter</a></li>
-    <li><a href="#s2">Chop</a></li>
-    <li><a href="#s3">Space</a></li>
-    <li><a href="#s4">Matrix</a></li>
-    <li><a href="#s5">The transport</a></li>
-    <li><a href="#s6">The three selections</a></li>
+    <li><a href="#s1">The Loom</a></li>
+    <li><a href="#s2">The Pulse</a></li>
+    <li><a href="#s3">The Chamber</a></li>
+    <li><a href="#s4">The Matrix</a></li>
+    <li><a href="#s5">The Matrix II</a></li>
+    <li><a href="#s6">The Amp</a></li>
+    <li><a href="#s7">The transport</a></li>
   </ol></nav>
 
-  <h2 id="s1">Filter</h2>
-  <div class="cols"><p>A dual filter with eight types across smooth and gritty families, plus a hybrid. Mix and Width follow it. The first matrix slot lives on this page.</p></div>
-  <table><caption>Filter</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
-    <tr><td class="k">Filter Type</td><td class="r">SmoothLP · SmoothBP · SmoothHP · GritLP · GritBP · GritHP · GritNotch · Hybrid</td></tr>
+  <h2 id="s1">The Loom</h2>
+  <div class="cols"><p>The filter is a state-variable core with six modes, its cutoff handled in log space and smoothed, and resonance reaching self-oscillation. Order sets whether it sits before or after the echo.</p></div>
+  <table><caption>The Loom</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
+    <tr><td class="k">Filter Type</td><td class="r">LP · HP · BP · Notch · Peak · AP</td></tr>
     <tr><td class="k">Cutoff</td><td class="r">0–1</td></tr>
     <tr><td class="k">Resonance</td><td class="r">0–1</td></tr>
-    <tr><td class="k">Width</td><td class="r">Mono · Stereo · Stereo Wide</td></tr>
-    <tr><td class="k">Mix</td><td class="r">0–1</td></tr>
-    <tr><td class="k">Slot 1 Source</td><td class="r">None · ClkA · ClkB · S/H · Env</td></tr>
-    <tr><td class="k">Slot 1 Destination</td><td class="r">None · Cutoff · Reso · EchoFb · Tone · Reverb · Mix · Swing</td></tr>
-    <tr><td class="k">Slot 1 Amount</td><td class="r">−1 – +1</td></tr>
-  </tbody></table>
-
-  <h2 id="s2">Chop</h2>
-  <div class="cols"><p>The echo's clock division, its playback pattern and the tape position, all locked to the host tempo. Metre is two numbers rather than a fixed list, so any numerator sits over any denominator.</p></div>
-  <table><caption>Chop</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
-    <tr><td class="k">Echo Division</td><td class="r">1/16 · 1/8 · 3/16 · 1/4 · 3/8 · 1/2</td></tr>
-    <tr><td class="k">Pattern</td><td class="r">Fwd · Rev · Pend · Step · Stutr</td></tr>
-    <tr><td class="k">Tape</td><td class="r">−12 · −7 · 0 · +7 · +12</td></tr>
-    <tr><td class="k">Metre Numerator</td><td class="r">1–64</td></tr>
-    <tr><td class="k">Metre Denominator</td><td class="r">1–64</td></tr>
-    <tr><td class="k">Swing</td><td class="r">0–1</td></tr>
-  </tbody></table>
-
-  <h2 id="s3">Space</h2>
-  <div class="cols"><p>Thunder sits on this page: a tank rattle injected on every clock step, a metal tick, a spring chirp and a chassis thump. Thunder sets how hard the tank is shaken.</p></div>
-  <table><caption>Space</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
-    <tr><td class="k">Echo Type</td><td class="r">Drum Multi-Tap · Chorus Analog · Flag Sweep · Studio Mod · Reverse Mod · Dark BBD · Twin-Drum · Tube Reel · Multi-Head Tape · Hybrid Cluster · Octave Reverse · Tape Sketchpad · Harmonic Reso</td></tr>
-    <tr><td class="k">Echo Feedback</td><td class="r">0–1</td></tr>
-    <tr><td class="k">Echo Tone</td><td class="r">0–1</td></tr>
-    <tr><td class="k">Echo Level</td><td class="r">0–1</td></tr>
-    <tr><td class="k">Reverb</td><td class="r">0–1</td></tr>
-    <tr><td class="k">Reverb Mode</td><td class="r">Room · Plate · Hall</td></tr>
-    <tr><td class="k">Mid Decay</td><td class="r">0–1</td></tr>
-    <tr><td class="k">Rev Bass</td><td class="r">0–1</td></tr>
-    <tr><td class="k">Rev Treble</td><td class="r">0–1</td></tr>
-    <tr><td class="k">Rev Cross</td><td class="r">0–1</td></tr>
-    <tr><td class="k">Pre-Delay</td><td class="r">0–1</td></tr>
-    <tr><td class="k">Thunder</td><td class="r">0–1</td></tr>
-  </tbody></table>
-
-  <h2 id="s4">Matrix</h2>
-  <div class="cols"><p>The remaining matrix slots, the decoder age, and the sweep, circuit and dynamics controls. Depth is bipolar, so a negative value inverts the modulation.</p></div>
-  <table><caption>Matrix</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
-    <tr><td class="k">Age</td><td class="r">Clean · Warm · Worn · Buried · Lost</td></tr>
     <tr><td class="k">Order</td><td class="r">Pre · Post</td></tr>
     <tr><td class="k">Shape</td><td class="r">Sine · Tri · Square</td></tr>
+    <tr><td class="k">Sweep Depth</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Mix</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Dynamics Src</td><td class="r">0–1</td></tr>
+  </tbody></table>
+  <div class="callout"><p>Sweep Depth routes the clock through Shape and into the cutoff: the filter moved as a performance control rather than set and left.</p></div>
+
+  <h2 id="s2">The Pulse</h2>
+  <div class="cols"><p>The echo's clock division and its playback pattern, locked to the host tempo. Metre is two numbers rather than a fixed list, so any numerator sits over any denominator.</p></div>
+  <table><caption>The Pulse</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
+    <tr><td class="k">Echo Division</td><td class="r">1/16 · 1/8 · 3/16 · 1/4 · 3/8 · 1/2</td></tr>
+    <tr><td class="k">Echo Type</td><td class="r">Drum Multi-Tap · Chorus Analog · Flag Sweep · Studio Mod · Reverse Mod · Dark BBD · Twin-Drum · Tube Reel · Multi-Head Tape · Hybrid Cluster · Octave Reverse · Tape Sketchpad · Harmonic Reso</td></tr>
+    <tr><td class="k">Pattern</td><td class="r">Fwd · Rev · Pend · Step · Stutr</td></tr>
+    <tr><td class="k">Interval</td><td class="r">−12 · −7 · 0 · +7 · +12</td></tr>
+    <tr><td class="k">Num</td><td class="r">1–64</td></tr>
+    <tr><td class="k">Den</td><td class="r">1–64</td></tr>
+    <tr><td class="k">Swing</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Echo Feedback</td><td class="r">0–1</td></tr>
+  </tbody></table>
+  <div class="callout"><p><b>Interval</b> is the musical axis — octaves and fifths, carried as exact ratios. The platter is a separate control on The Amp, so a fifth up on a faster turntable is finally askable.</p></div>
+
+  <h2 id="s3">The Chamber</h2>
+  <div class="cols"><p>Four spaces. Spring is not a room: the coil is short and tightly spaced, and it is dispersive — highs travel slower than lows, so an impulse arrives as a chirp that climbs. Twang sets how far the signal is driven into that dispersion.</p></div>
+  <table><caption>The Chamber</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
+    <tr><td class="k">Reverb</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Reverb Mode</td><td class="r">Room · Plate · Hall · Spring</td></tr>
+    <tr><td class="k">Bass Decay</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Mid Decay</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Rev Cross</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Treble Damp</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Twang</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Pre-Delay</td><td class="r">0–1</td></tr>
+  </tbody></table>
+  <div class="callout"><p>Cross pans the two decorrelated halves of one tank. Width is applied once, after the rotation, so the control has a single curve.</p></div>
+
+  <h2 id="s4">The Matrix</h2>
+  <div class="cols"><p>Four slots, any source to any destination, with three on this page and the fourth on the next. Depth is bipolar, so a negative value inverts the modulation.</p></div>
+  <table><caption>The Matrix</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
+    <tr><td class="k">Mod Source 1</td><td class="r">None · LFO A · LFO B · Sample &amp; Hold · Envelope Follower</td></tr>
+    <tr><td class="k">Mod Target 1</td><td class="r">None · Cutoff · Reso · EchoFb · EchoTone · EchoLevel · Reverb · RevMid · Mix · Swing · Output · Sweep · Echo Time · Clock · Speed</td></tr>
+    <tr><td class="k">Mod Depth 1</td><td class="r">−1 – +1</td></tr>
+    <tr><td class="k">Mod Source 2</td><td class="r">None · LFO A · LFO B · Sample &amp; Hold · Envelope Follower</td></tr>
+    <tr><td class="k">Mod Target 2</td><td class="r">None · Cutoff · Reso · EchoFb · EchoTone · EchoLevel · Reverb · RevMid · Mix · Swing · Output · Sweep · Echo Time · Clock · Speed</td></tr>
+    <tr><td class="k">Mod Depth 2</td><td class="r">−1 – +1</td></tr>
+    <tr><td class="k">Mod Source 3</td><td class="r">None · LFO A · LFO B · Sample &amp; Hold · Envelope Follower</td></tr>
+    <tr><td class="k">Mod Target 3</td><td class="r">None · Cutoff · Reso · EchoFb · EchoTone · EchoLevel · Reverb · RevMid · Mix · Swing · Output · Sweep · Echo Time · Clock · Speed</td></tr>
+  </tbody></table>
+
+  <h2 id="s5">The Matrix II</h2>
+  <div class="cols"><p>The fourth slot, and the controls that shade the echo's own voicing.</p></div>
+  <table><caption>The Matrix II</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
+    <tr><td class="k">Mod Depth 3</td><td class="r">−1 – +1</td></tr>
+    <tr><td class="k">Mod Source 4</td><td class="r">None · LFO A · LFO B · Sample &amp; Hold · Envelope Follower</td></tr>
+    <tr><td class="k">Mod Target 4</td><td class="r">None · Cutoff · Reso · EchoFb · EchoTone · EchoLevel · Reverb · RevMid · Mix · Swing · Output · Sweep · Echo Time · Clock · Speed</td></tr>
+    <tr><td class="k">Mod Depth 4</td><td class="r">−1 – +1</td></tr>
+    <tr><td class="k">Echo Tone</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Echo Level</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Crackle</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Width</td><td class="r">Mono · Stereo · Stereo Wide</td></tr>
+  </tbody></table>
+  <div class="callout"><p>Crackle is the platter's surface noise: sparse ticks whose rate comes from the platter position, so 78 fires more often than 33 and Stop fires none. More worn, more ticks.</p></div>
+
+  <h2 id="s6">The Amp</h2>
+  <div class="cols"><p>The output stage, and the platter that drives the whole tape side.</p></div>
+  <table><caption>The Amp</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
+    <tr><td class="k">Thunder</td><td class="r">0–1</td></tr>
     <tr><td class="k">Circuit</td><td class="r">Off · Clean · Tube · FET · VCA · Optical · Diode</td></tr>
     <tr><td class="k">Dynamics</td><td class="r">0–1</td></tr>
     <tr><td class="k">Makeup</td><td class="r">0–1</td></tr>
-    <tr><td class="k">Sweep Depth</td><td class="r">0–1</td></tr>
-    <tr><td class="k">Slot 2 Source</td><td class="r">None · ClkA · ClkB · S/H · Env</td></tr>
-    <tr><td class="k">Slot 2 Destination</td><td class="r">None · Cutoff · Reso · EchoFb · Tone · Reverb · Mix · Swing</td></tr>
-    <tr><td class="k">Slot 2 Amount</td><td class="r">−1 – +1</td></tr>
+    <tr><td class="k">Age</td><td class="r">Clean · Warm · Worn · Buried · Lost</td></tr>
+    <tr><td class="k">Platter</td><td class="r">Stop · 33 · 45 · 78</td></tr>
+    <tr><td class="k">LH</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Output</td><td class="r">0–1</td></tr>
   </tbody></table>
-  <div class="callout"><p>Depth is bipolar on every slot. A negative depth inverts the modulation, which is how a sweep opens as the clock falls instead of as it rises.</p></div>
+  <div class="callout"><p><b>Platter</b> is the turntable: ratios against the 33⅓ base, so 45 is 1.35 and 78 is 2.34. <b>LH</b> is the output sweep — low-pass to the left of noon, high-pass to the right, open at noon. A cut on the way out, the way a desk does it.</p></div>
 
-  <h2 id="s5">The transport</h2>
-  <div class="cols"><p>Speed is nine positions rather than a continuous control: Stop, 33, −12, −7, 1x, +7, +12, 45 and 78. Motion between them is smoothed and gated by the real transport clock, so the pitch drop at a start and a stop happens only while the sequence runs — turntable inertia rather than a hard jump.</p></div>
-
-  <h2 id="s6">The three selections</h2>
-  <div class="cols"><p>Brew captures and returns what you play, rearranged. Decoder multiplies the ring by a carrier. Wraith holds a tuned resonator below self-oscillation. Transposition is confined to four authorised positions — −12, +12, −7 and +7 semitones — and there is no continuous pitch drift.</p></div>
+  <h2 id="s7">The transport</h2>
+  <div class="cols"><p>Speed is four positions on the platter rather than a list of intervals: Stop, 33, 45 and 78. Motion between them is smoothed and gated by the real transport clock, so the pitch drop at a start and a stop happens only while the sequence runs — turntable inertia rather than a hard jump. Interval carries the musical transposition, −12, −7, 0, +7 and +12 semitones, and there is no continuous pitch drift.</p></div>
 
   <figure class="plate"><img src="plates/pyramid-eye.png" alt="A pyramid beneath an eye, drawn as a plate"><figcaption>Plate · the Moongriffin mark</figcaption></figure>
 </main>
-<footer><div class="wrap foot"><span>Gematria · clocked echo</span><span>Moongriffin · GMT · v0.5.0</span></div></footer>
+<footer><div class="wrap foot"><span>Gematria · clocked echo</span><span>Moongriffin · GMT · v0.6.0</span></div></footer>
 </body>
 </html>
