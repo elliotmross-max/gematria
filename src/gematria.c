@@ -281,7 +281,7 @@ gematria_state_t *gematria_create(double sample_rate)
     s->decoder = 1;
     s->p_mix = 0.5f;
     s->p_echo_div = 1;    s->p_echo_type = 0;    s->p_pattern = 0;  s->p_tape = 2;  s->p_decoder = 0;
-    s->p_speed = 2;                         /* unity */
+    s->p_speed = 4;                         /* unity: index 4 of nine */
     s->speed_slew = 1.0f;
     s->transport_run = 1;
     s->p_spread = 0.0f;                     /* no spread until Stereo and raised */
@@ -346,7 +346,14 @@ void gematria_set_float(gematria_state_t *s, const char *key, float v)
 {
     if (!s || !key) return;
     if (!(v == v)) return;                      /* reject NaN */
-    v = gm_clampf(v, 0.0f, 1.0f);
+        /* The four matrix depths are BIPOLAR: the manifest declares them
+     * -1..+1 and the engine stores them free. A blanket 0..1 clamp here
+     * silently flattened every negative depth, so a lock on s1_amt..s4_amt
+     * recorded, read back the clamped value, and changed nothing. */
+    int bipolar = !strcmp(key, "s1_amt") || !strcmp(key, "s2_amt") ||
+                  !strcmp(key, "s3_amt") || !strcmp(key, "s4_amt");
+    v = bipolar ? gm_clampf(v, -1.0f, 1.0f) : gm_clampf(v, 0.0f, 1.0f);
+
 
     if      (!strcmp(key, "mix"))   s->p_mix   = v;
     else if (!strcmp(key, "echo_fb"))      s->p_echo_fb      = v;
@@ -365,8 +372,6 @@ void gematria_set_float(gematria_state_t *s, const char *key, float v)
     else if (!strcmp(key, "sweep_depth"))  s->p_sweep        = v;
     else if (!strcmp(key, "link"))         s->p_link         = v;
     else if (!strcmp(key, "dyn_sens"))     s->p_dyn_sens     = v;
-    else if (!strcmp(key, "s1_amt"))       s->p_s1_amt       = v;
-    else if (!strcmp(key, "s2_amt"))       s->p_s2_amt       = v;
     else if (!strncmp(key, "slot", 4) && strstr(key, "_amt")) {
         s->p_s1_amt = v;
     }
@@ -392,7 +397,7 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
     } else if (!strcmp(key, "speed")) {
         /* Table routes the name; the value has to be stored here or p_speed
          * stays at its default and the read never leaves the fixed tap. */
-        s->p_speed = (int)gm_clampf((float)v, 0.0f, 7.0f);
+        s->p_speed = (int)gm_clampf((float)v, 0.0f, 8.0f);
     } else if (!strcmp(key, "pitch_voice")) {
         s->p_pitch_voice = (int)gm_clampf((float)v, 0.0f, 5.0f);
     } else if (!strcmp(key, "filt_type")) {
@@ -442,14 +447,10 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
         s->p_s3_src = (int)gm_clampf((float)v, 0.0f, (float)(GM_SRC_COUNT - 1));
     } else if (!strcmp(key, "s3_dst")) {
         s->p_s3_dst = (v >= 0 && v < GM_DST_COUNT) ? v : GM_DST_NONE;
-    } else if (!strcmp(key, "s3_amt")) {
-        s->p_s3_amt = v;
     } else if (!strcmp(key, "s4_src")) {
         s->p_s4_src = (int)gm_clampf((float)v, 0.0f, (float)(GM_SRC_COUNT - 1));
     } else if (!strcmp(key, "s4_dst")) {
         s->p_s4_dst = (v >= 0 && v < GM_DST_COUNT) ? v : GM_DST_NONE;
-    } else if (!strcmp(key, "s4_amt")) {
-        s->p_s4_amt = v;
     } else {
         return;
     }
@@ -601,7 +602,11 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
      * repeats and raises the pitch of what is already on the tape. */
     static const float speed_ratio[9] = { 0.0f, 0.756f, 0.5f, 0.666667f, 1.0f,
                                           1.5f, 2.0f, 1.35f, 2.34f };
-    /* Stop, 33, -12, -7, 1x, +7, +12, 45. 45/33.333 = 1.35 */
+    /* Nine positions, matching the manifest's options list exactly:
+     *   0 Stop  1 33 (0.756)  2 -12 (0.5)   3 -7 (0.667)  4 1x (1.0)
+     *   5 +7    6 +12         7 45 (1.35)   8 78 (2.34)
+     * 45/33.333 = 1.35 and 78/33.333 = 2.34, so both turntable speeds sit
+     * above unity and neither collides with the +7 / +12 intervals. */
     int si = s->p_speed;
     if (si < 0) si = 0; if (si > 8) si = 8;
     /* Speed is a destination: the tape ratio itself glides, the way a

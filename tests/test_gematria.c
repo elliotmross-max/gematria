@@ -452,7 +452,7 @@ int main(int argc, char **argv)
 
     puts("\n== 10. REMAINING SWEEPS: speed, filter type, decoder, stereo, hiss, reverb");
     {
-        struct { const char *key; const char *opts[12]; } tiles[] = {
+        struct { const char *key; const char *opts[20]; } tiles[] = {
           { "speed",     { "Stop","33","-12","-7","1x","+7","+12","45","78", 0 } },
           { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP",
                            "GritHP","GritNotch","Hybrid", 0 } },
@@ -512,7 +512,7 @@ int main(int argc, char **argv)
     {
         /* mix 1.0 so nothing hides under the dry path, and every dependent
          * knob set non-zero so gated stages can actually run. */
-        struct { const char *key; const char *opts[12]; } tiles[] = {
+        struct { const char *key; const char *opts[20]; } tiles[] = {
           { "echo_type", { "0","1","2","3","4","5","6","7","8","9","10","11" } },
           { "pattern",   { "Fwd","Rev","Pend","Step","Stutr", 0 } },
           { "echo_div",  { "1/16","1/8","3/16","1/4","3/8","1/2", 0 } },
@@ -523,8 +523,10 @@ int main(int argc, char **argv)
           { "stereo",    { "Mono","Stereo","Stereo Wide", 0 } },
           { "circuit",   { "Off","Clean","Tube","FET","VCA","Optical","Diode", 0 } },
           { "s1_src",    { "None","ClkA","ClkB","S/H","Env", 0 } },
-          { "s1_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel",
-                           "Reverb","RevMid","Mix","Swing","Output", 0 } },
+            { "s1_dst",    {"None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep","Echo Time","Clock","Speed", 0} },
+          { "s2_dst",    {"None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep","Echo Time","Clock","Speed", 0} },
+          { "s3_dst",    {"None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep","Echo Time","Clock","Speed", 0} },
+          { "s4_dst",    {"None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep","Echo Time","Clock","Speed", 0} },
           { "s2_src",    { "None","ClkA","ClkB","S/H","Env", 0 } },
           { "s2_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel",
                            "Reverb","RevMid","Mix","Swing","Output", 0 } },
@@ -597,17 +599,22 @@ int main(int argc, char **argv)
     puts("\n== 12. STATE ROUND TRIP: set every enum option, save, restore, compare");
     {
         /* Each enum and the names the manifest declares, in manifest order. */
-        struct { const char *key; const char *opts[13]; } E[] = {
+                        struct { const char *key; const char *opts[20]; } E[] = {
           { "echo_div",  { "1/16","1/8","3/16","1/4","3/8","1/2", 0 } },
           { "pattern",   { "Fwd","Rev","Pend","Step","Stutr", 0 } },
           { "rev_mode",  { "Room","Plate","Hall", 0 } },
-          { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP",
-                           "GritHP","GritNotch","Hybrid", 0 } },
+          { "filt_type", { "SmoothLP","SmoothBP","SmoothHP","GritLP","GritBP","GritHP","GritNotch","Hybrid", 0 } },
+          { "s1_src",    { "None","LFO A","LFO B","Sample & Hold","Envelope Follower", 0 } },
+          { "s1_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep","Echo Time","Clock","Speed", 0 } },
+          { "s2_src",    { "None","LFO A","LFO B","Sample & Hold","Envelope Follower", 0 } },
+          { "s2_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep","Echo Time","Clock","Speed", 0 } },
+          { "s3_src",    { "None","LFO A","LFO B","Sample & Hold","Envelope Follower", 0 } },
+          { "s3_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep","Echo Time","Clock","Speed", 0 } },
+          { "s4_src",    { "None","LFO A","LFO B","Sample & Hold","Envelope Follower", 0 } },
+          { "s4_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep","Echo Time","Clock","Speed", 0 } },
           { "stereo",    { "Mono","Stereo","Stereo Wide", 0 } },
           { "speed",     { "Stop","33","-12","-7","1x","+7","+12","45","78", 0 } },
-          { "s1_src",    { "None","LFO A","LFO B","Sample & Hold","Envelope Follower", 0 } },
-          { "s1_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel",
-                           "Reverb","RevMid","Mix","Swing","Output", 0 } },
+          { "echo_type", { "Drum Multi-Tap","Chorus Analog","Flag Sweep","Studio Mod","Reverse Mod","Dark BBD","Twin-Drum","Tube Reel","Multi-Head Tape","Hybrid Cluster","Octave Reverse","Tape Sketchpad","Harmonic Reso", 0 } },
           { 0, { 0 } }
         };
         char state[4096];
@@ -620,8 +627,12 @@ int main(int argc, char **argv)
                 api->set_param(i, E[e].key, E[e].opts[o]);
                 char got[64] = {0};
                 int n = api->get_param(i, E[e].key, got, sizeof got);
-                CHECK(n > 0 && !strcmp(got, E[e].opts[o]),
-                      "%s=%s read back as \"%s\"", E[e].key, E[e].opts[o], got);
+                /* the engine answers an enum with its INDEX; compare on that */
+                char want[16];
+                snprintf(want, sizeof want, "%d", o);
+                CHECK(n > 0 && !strcmp(got, want),
+                      "%s=%s read back as \"%s\" (want index %s)",
+                      E[e].key, E[e].opts[o], got, want);
                 api->destroy_instance(i);
             }
         }
@@ -651,7 +662,7 @@ int main(int argc, char **argv)
                 /* Enum keys answer with an INDEX; a value set by NAME and a
                  * value restored from the state blob answer in different
                  * shapes. Normalise both to the index before comparing. */
-                for (unsigned e = 0; e < sizeof E / sizeof E[0]; e++) {
+                for (unsigned e = 0; E[e].key; e++) {
                     if (strcmp(E[e].key, set[j].k)) continue;
                     for (unsigned o = 0; E[e].opts[o]; o++) {
                         if (!strcmp(E[e].opts[o], ga)) snprintf(ga, sizeof ga, "%u", o);
