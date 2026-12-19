@@ -2,16 +2,14 @@
 #ifndef GEMATRIA_NAMES_H
 #define GEMATRIA_NAMES_H
 
-static const char *const GMT_OPTS_FILT_TYPE[] = { "SmoothLP", "SmoothBP", "SmoothHP", "GritLP", "GritBP", "GritHP", "GritNotch", "Hybrid", 0 };
-#define GMT_FILT_TYPE_SMOOTHLP 0
-#define GMT_FILT_TYPE_SMOOTHBP 1
-#define GMT_FILT_TYPE_SMOOTHHP 2
-#define GMT_FILT_TYPE_GRITLP 3
-#define GMT_FILT_TYPE_GRITBP 4
-#define GMT_FILT_TYPE_GRITHP 5
-#define GMT_FILT_TYPE_GRITNOTCH 6
-#define GMT_FILT_TYPE_HYBRID 7
-#define GMT_FILT_TYPE_COUNT 8
+static const char *const GMT_OPTS_FILT_TYPE[] = { "LP", "HP", "BP", "Notch", "Peak", "AP", 0 };
+#define GMT_FILT_TYPE_LP 0
+#define GMT_FILT_TYPE_HP 1
+#define GMT_FILT_TYPE_BP 2
+#define GMT_FILT_TYPE_NOTCH 3
+#define GMT_FILT_TYPE_PEAK 4
+#define GMT_FILT_TYPE_AP 5
+#define GMT_FILT_TYPE_COUNT 6
 
 static const char *const GMT_OPTS_ORDER[] = { "Pre", "Post", 0 };
 #define GMT_ORDER_PRE 0
