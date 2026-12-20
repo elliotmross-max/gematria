@@ -46,17 +46,6 @@
     "s4_amt",
     "echo_tone",
     "echo_level",
-    "hiss",
     "stereo"
-  ],
-  "The Amp": [
-    "rattle",
-    "circuit",
-    "dynamics",
-    "makeup",
-    "decoder",
-    "speed",
-    "lh",
-    "output"
   ]
 }
