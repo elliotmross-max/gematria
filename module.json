@@ -2,8 +2,8 @@
   "id": "gematria",
   "name": "Gematria",
   "abbrev": "GMT",
-  "version": "0.6.0",
-  "description": "Clocked echo, four-space reverb and dual filter with a four-slot mod matrix, locked to host tempo. The platter and the musical interval are separate controls, and Spring is a dispersive coil with a Twang depth.",
+  "version": "0.7.0",
+  "description": "Clocked dub delay for Ableton Move. One signal path: filter, echo, reverb. Spring is a dispersive coil whose Twang sets the depth into the chirp.",
   "author": "Moongriffin",
   "license": "MIT",
   "dsp": "gematria.so",
@@ -311,11 +311,9 @@
           "RevMid",
           "Mix",
           "Swing",
-          "Output",
           "Sweep",
           "Echo Time",
-          "Clock",
-          "Speed"
+          "Clock"
         ]
       },
       {
@@ -356,11 +354,9 @@
           "RevMid",
           "Mix",
           "Swing",
-          "Output",
           "Sweep",
           "Echo Time",
-          "Clock",
-          "Speed"
+          "Clock"
         ]
       },
       {
@@ -401,11 +397,9 @@
           "RevMid",
           "Mix",
           "Swing",
-          "Output",
           "Sweep",
           "Echo Time",
-          "Clock",
-          "Speed"
+          "Clock"
         ]
       },
       {
@@ -446,11 +440,9 @@
           "RevMid",
           "Mix",
           "Swing",
-          "Output",
           "Sweep",
           "Echo Time",
-          "Clock",
-          "Speed"
+          "Clock"
         ]
       },
       {
@@ -479,111 +471,6 @@
         "min": 0,
         "max": 1,
         "default": 0.8,
-        "step": 0.01,
-        "live": true
-      },
-      {
-        "key": "hiss",
-        "name": "Crackle",
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "default": 0.0,
-        "step": 0.01
-      },
-      {
-        "key": "rattle",
-        "name": "Thunder",
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "default": 0.5,
-        "step": 0.01
-      },
-      {
-        "key": "circuit",
-        "name": "Circuit",
-        "type": "enum",
-        "default": "Off",
-        "options": [
-          "Off",
-          "Clean",
-          "Tube",
-          "FET",
-          "VCA",
-          "Optical",
-          "Diode"
-        ]
-      },
-      {
-        "key": "dynamics",
-        "name": "Dynamics",
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "default": 0.0,
-        "step": 0.01
-      },
-      {
-        "key": "makeup",
-        "name": "Makeup",
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "default": 0.5,
-        "step": 0.01
-      },
-      {
-        "key": "decoder",
-        "name": "Age",
-        "type": "enum",
-        "default": "Clean",
-        "options": [
-          "Clean",
-          "Warm",
-          "Worn",
-          "Buried",
-          "Lost"
-        ]
-      },
-      {
-        "key": "dyn_sens",
-        "name": "Dynamics Src",
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "default": 0.0,
-        "step": 0.01
-      },
-      {
-        "key": "speed",
-        "name": "Platter",
-        "type": "enum",
-        "default": "33",
-        "options": [
-          "Stop",
-          "33",
-          "45",
-          "78"
-        ]
-      },
-      {
-        "key": "lh",
-        "name": "LH",
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "default": 0.5,
-        "step": 0.01,
-        "live": true
-      },
-      {
-        "key": "output",
-        "name": "Output",
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "default": 0.5,
         "step": 0.01,
         "live": true
       }
