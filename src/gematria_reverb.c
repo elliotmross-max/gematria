@@ -8,7 +8,7 @@
 #define NAP    4          /* input allpass stages   */
 #define NSP    6          /* spring dispersion stages */
 #define TWO_PI 6.28318530718f
-#define OUT_GAIN 0.55f    /* calibrated in tests/test_reverb.c */
+#define OUT_GAIN 1.6f    /* calibrated in tests/test_reverb.c */
 
 typedef struct { float *b; unsigned mask, w; } line_t;
 
@@ -284,7 +284,7 @@ void gm_rev_process(gm_rev_t *r, const float *inl, const float *inr,
                     float *outl, float *outr, int frames)
 {
     const float SM = 0.25f;                       /* per-block parameter smoothing */
-    const float gin = 0.35f;                      /* input injection per line      */
+    const float gin = 0.5f;                      /* input injection per line      */
     const float h = 2.0f / (float)N;              /* Householder                   */
     /* the spring is only in circuit for GM_REV_SPRING; otherwise it is a
      * straight wire and costs six comparisons, not six allpasses a sample */
