@@ -1,88 +1,108 @@
 # Gematria
 
-A clocked echo, a three-space reverb and a dual filter for Ableton Move, as a
-[Schwung](https://github.com/charlesvestal/schwung) audio FX.
+A clocked dub delay, a four-space reverb and a dual filter for Ableton Move, as a
+[Schwung](https://github.com/charlesvestal/schwung) audio FX. One unit in the
+Moongriffin catalog, alongside MOONDS800, DubStarMooniCon and MooniVibe.
 
-**Status: gates 1, 2 and 3 all pass. Parameter locks are untested on hardware.**
+**Status: the module builds, loads and passes audio. The reverb is being
+revised; see Known open items.**
 
-**The manual: [PDF](docs/Gematria-manual.pdf) — four pages, with the three illustrations below.**
+**The manual: [PDF](docs/Gematria-manual.pdf).**
 
 ---
 
 ## What it is
 
-Gematria takes the dry signal and sends it through three stages in series, then
-blends the result against the dry signal at the end. It is a delay-first effect:
-the echo is the instrument, the reverb gives it a room, and the filter shapes
-what reaches both. There are four pages of eight knobs, plus a matrix that can
-drive any of them from an LFO, a stepped sample and hold, or the level of what
-you are playing.
+Gematria takes the dry signal and sends it through one path — filter, echo,
+platter, reverb, LH master sweep, limiter — then blends the result against the
+dry signal. It is a delay-first effect: the echo is the instrument, the reverb
+gives it a space, and the filter shapes what reaches both. The limiter is the
+last element, and its trim is part of the limiting rather than a stage after it.
 
-**Mix sets dry against wet. Output stays at full.**
+There are six pages of eight knobs, and a matrix that can drive any of them from
+an LFO, a stepped sample and hold, or the level of what you are playing.
+
+**Mix sets dry against wet.**
 
 ![Signal chain](docs/img/chain.png)
 
-Figure 1. Three stages in series; the modulation matrix reaches all of them.
+Figure 1. One path; the modulation matrix reaches every stage.
 
 ## The Panel
 
 A page holds eight knobs. That is the host grid, not a limit of the instrument.
+48 parameters sit across six pages.
 
-![The four pages](docs/img/pages.png)
+![The pages](docs/img/pages.png)
 
 Figure 2. Each page holds eight controls, as drawn.
 
 | Page | Knobs |
 |---|---|
-| **Filter** | Filter Type · Cutoff · Resonance · Width · Mix · Mod Source 1 · Mod Target 1 · Mod Depth 1 |
-| **Chop** | Echo Division · Echo Type · Pattern · Num · Den · Speed · Mod Source 2 · Mod Target 2 |
-| **Space** | Echo Tone · Echo Level · Echo Feedback · Reverb · Reverb Mode · Bass Decay · Mid Decay · Thunder |
-| **Matrix** | Mod Depth 2 · Mod Source 3 · Mod Target 3 · Mod Depth 3 · Mod Source 4 · Mod Target 4 · Treble Damp · Mod Depth 4 |
+| **The Loom** | Filter Type · Cutoff · Resonance · Order · Shape · Sweep Depth · Mix · Dynamics Src |
+| **The Pulse** | Echo Division · Echo Type · Pattern · Interval · Num · Den · Swing · Echo Feedback |
+| **The Chamber** | Reverb · Reverb Mode · Bass Decay · Mid Decay · Rev Cross · Treble Damp · Twang · Pre-Delay |
+| **The Matrix** | Mod Source 1 · Mod Target 1 · Mod Depth 1 · Mod Source 2 · Mod Target 2 · Mod Depth 2 · Mod Source 3 · Mod Target 3 |
+| **The Matrix II** | Mod Depth 3 · Mod Source 4 · Mod Target 4 · Mod Depth 4 · Echo Tone · Echo Level · Crackle · Width |
+| **The Amp** | Thunder · Circuit · Dynamics · Makeup · Age · Speed · LH · Output |
+
+## The Loom
+
+One filter, the reference core: a TPT state-variable filter in float with six
+modes — LP, HP, BP, Notch, Peak, AP. Cutoff is smoothed in log space and the
+coefficients are recomputed only when the cutoff or resonance moves.
+
+**Grit is not a filter shape.** The stages that used to live on the filter type
+enum moved to **Circuit**: the filter chooses a shape, the circuit chooses what
+is driving it.
+
+**Order** decides whether the filter sits before the echo or after it.
+**Sweep Depth** is the filter's own sweep, and **Dynamics Src** is how much the
+input level moves the corner.
 
 ## The Pulse
 
 **Division** sets the repeat spacing against the host tempo: 1/16, 1/8, 3/16,
 1/4, 3/8 or 1/2. It is locked to the grid, so there is no tempo knob.
 
+**Speed and Interval are two axes, not one.** Speed is the machine: Stop, 33,
+45, 78. Interval is the note: -12, -7, 0, +7, +12 semitones. Their product is
+tape speed.
+
 **Pattern** decides what happens to each successive repeat. Fwd plays them in
 order, Rev backwards, Pend back and forth, Step takes every other one, Stutr
 repeats the same tap in place.
 
 **Num** and **Den** are the cycle length in eighths. Set 7 over 8 and the echo
-walks across a 4/4 bar, realigning every second bar. That drift is the point:
-the repeats stop agreeing with the bar.
-
-**Speed** runs at 45 for the sharpest repeats, or 33 for the long ones. The five
-positions between those two speeds transpose by tape ratio, -12, -7, unity, +7
-and +12 semitones, with no continuous drift. The ends are the lathe: pick the
-speed the plate was cut at.
+walks across a 4/4 bar, realigning every second bar.
 
 **Echo Type** chooses one of thirteen voices, from Drum Multi-Tap through the
-BBD and tape emulations to Octave Reverse and Harmonic Reso. A type changes the
-tap structure and the feedback path, not just the tone.
-
-**Tone** damps the repeats. **Level** sets how much reaches the output, and
-**Feedback** decides how long the tail runs, capped below the stability point so
-nothing sustains forever.
+BBD and tape emulations to Octave Reverse and Harmonic Reso.
 
 ## The Chamber
 
 Eight modulated delay lines feed four allpass diffusers. Bass and mids decay
-independently, which is the point: a room does not lose its low end at the same
-rate as its middle.
+independently.
 
 | Mode | What it is |
 |---|---|
-| **Room** | Short, tight, non-commensurate delays. The smallest of the three. |
+| **Room** | Short, tight, non-commensurate delays. The smallest of the four. |
 | **Plate** | Dense and bright, with the longest diffusion. |
 | **Hall** | Long delays, dark damping, the biggest space. |
+| **Spring** | Intended as a coil rather than a room: a dispersive chain where Twang sets how deep the signal is driven into the dispersion. Not yet voiced correctly — see Known open items. |
 
-**Bass Decay** and **Mid Decay** are independent. **Treble Damp** is absorption,
-down for dark and up for bright. **Thunder** strikes the tank: a metal clang, a
-rising tick and a chirp, each with its own pitch drift and a high-pass, so it
-rattles rather than rings. It is silent at zero.
+**Twang** applies to Spring only. A real spring's character comes from
+dispersion — frequencies travel through the coil at different speeds, so an
+impulse arrives as a chirp rather than a bloom.
 
-## The Loom
+**Bass Decay** and **Mid Decay** are independent. **Rev Cross** moves the
+crossover between them, and **Treble Damp** is absorption — down for dark, up
+for bright.
+
+**Thunder** strikes the tank. It is a reverb parameter, so **it is silent when
+Reverb is at zero**.
+
+## The Matrix
 
 Four slots, each one a source, a destination and a bipolar depth.
 
@@ -90,36 +110,41 @@ Four slots, each one a source, a destination and a bipolar depth.
 
 Figure 3. Four sources, one bipolar depth, fifteen destinations.
 
-**Depth is bipolar**: a negative depth inverts the modulation, which is how a
-sweep opens as the LFO falls. **LFO A** and **LFO B** free-run independently,
-**Sample and Hold** steps on its own clock, and **Envelope Follower** tracks the
-input level.
+**LFO A** and **LFO B** free-run independently, **Sample and Hold** steps on its
+own clock, and **Envelope Follower** tracks the input level. Depth is intended
+to be bipolar; see Known open items.
 
-Aim a slot at Echo Feedback with an envelope source and a shallow depth and the
-echo tightens as you play harder, then opens as you back off — a gate running in
-the background, with no extra knob.
+## The Amp
+
+The limiter is the module's exit, and **Output is its trim** — not a stage after
+it.
+
+**Circuit** picks the saturation stage: Off, Clean, Tube, FET, VCA, Optical or
+Diode. **Dynamics** and **Makeup** set how hard it is pushed and how much level
+is restored. **Age** is wear, from Clean to Lost.
+
+**LH** is the master sweep: two filter cores, one lowpass and one highpass,
+crossfaded by a single knob between the reverb and the limiter. Noon is open,
+full left closes to lowpass, full right to highpass.
 
 ## First Light
 
 1. Play with the defaults: Mix 0.5, Echo Division 1/8, Reverb 30 per cent.
 2. **Pattern** to Pend, **Num** to 5. The echo starts walking against the grid.
-3. **Reverb Mode** to Plate, **Thunder** up. Every clock step shakes the tank.
-4. Matrix page: **Mod Source 1** to Sample & Hold, **Mod Target 1** to Cutoff, then raise **Mod Depth 1**. The filter steps in rhythm.
-5. **Mod Source 1** to Envelope Follower, **Mod Target 1** to Echo Feedback, **Mod Depth 1** about 0.3. The echo tightens as you dig in.
+3. **Reverb Mode** to Plate, **Thunder** up.
+4. Matrix page: **Mod Source 1** to Sample & Hold, **Mod Target 1** to Cutoff. The filter steps in rhythm.
+5. **Speed** to Stop and the platter drags the tape to a halt. Back to 33 and it spins up again.
 
 ## Rigging
 
 ```bash
-./build.sh                                   # cross-compile gematria.so in Docker
-bash scripts/install.sh                      # staged, atomic install + restart
+bash build.sh                 # cross-compile gematria.so in Docker
+bash scripts/install.sh       # staged, atomic install + restart
 ```
 
-The package is **flat**: `gematria.so`, `module.json` and `help.json` sit at the
-top level and extract straight into the module folder. Wrapping them in a
-`gematria/` directory and extracting into the parent nests them one level too
-deep and the module never loads.
-
-Reboot the Move, then add Gematria to a Signal Chain slot.
+Reboot the Move, then add Gematria to a Signal Chain slot. **Installing is not
+the same as being in the chain** — a module installed but not routed through a
+slot receives no audio.
 
 ## Build and test
 
@@ -128,32 +153,21 @@ tests/run.sh
 python3 tests/section12_state.py build/native/gematria.so
 ```
 
-Three gates, all passing: every enum option written by name reads back as the
-same option; an all-keys state round trip into a fresh instance; and an
-index-style blob restoring to the same values, which is the shape Schwung
-requires a module to accept for every declared key.
-
-**Note:** `tests/test_gematria.c` needs `static int fails;` and a `CHECK` macro
-above `#define SR 44100`, or the harness does not compile.
-
 ## Files
 
 ```
-src/gematria.c                the engine: ring, echo line, filter, matrix
+src/gematria.c                the engine: ring, echo line, filter, matrix, limiter
 src/gematria.h                engine interface, no host types
-src/gematria_reverb.c/.h      the FDN reverb: eight lines, two-band decay
+src/gematria_reverb.c/.h      the FDN reverb: eight lines, two-band decay, spring
 src/gematria_names.h          GENERATED - option tables and int-key list
 src/gematria_ui.h             GENERATED - chain_params and ui_hierarchy
 src/schwung_gematria.c        the plugin wrapper
 src/help.json                 on-device help pages
 module.json                   the manifest
-pages.json                    which key sits on which page, and in what order
+pages.json                    which key sits on which page
 tools/gen.py                  generates the two headers and checks the layout
-tools/build_manual.py         rebuilds the manual PDF and its three figures
-docs/Gematria-manual.pdf      the manual (four pages)
-tests/run.sh                  native build and harness
-tests/section12_state.py      the three gates
-scripts/build.sh              cross-compile for the Move in Docker
+docs/Gematria-manual.pdf      the manual
+tests/                        native build, harness and state gates
 scripts/install.sh            staged, atomic install
 vendor/schwung/               the host headers, vendored verbatim
 ```
@@ -163,76 +177,52 @@ vendor/schwung/               the host headers, vendored verbatim
 ### The wrapper owns the boundary
 
 The engine is plain C with no host types. The wrapper includes the host's header
-rather than restating the struct, uses designated initializers so a misspelled
-field is a compile error and an omitted one stays NULL, and carries a
-`_Static_assert` on field order. A module cannot extend that ABI from its own
-side.
+rather than restating the struct, uses designated initializers, and carries a
+`_Static_assert` on field order.
 
 ### The base-value table lives in the instance
 
-A plain `get_param` must answer the **base** value, not the modulated one. While
-the matrix drives a parameter the engine holds the driven value, and answering
-with that makes the host believe the knob moved, so the wrapper keeps the written
-values in a table and answers from it. `<key>:effective` returns the modulated
-value for a UI that wants the moving number.
-
-That table is **per instance**, not a file-level static. As a static it was
-shared by every instance and `create_instance` cleared it, so building a second
-instance wiped the first one's knob values — which is what gate 3 was catching.
+A plain `get_param` answers the **base** value, not the modulated one;
+`<key>:effective` returns the modulated value. The table is per instance.
 
 ### Nothing prints from the audio callback
 
-Every live entry point runs on the SPI callback. `fprintf(stderr, ...)` is a
-`write()` syscall even when a debug flag is off, and the symptom is not a glitch
-in this module but a dropout across the device. The wrapper contains no
+Every live entry point runs on the SPI callback. The wrapper contains no
 `fprintf` at all.
-
-### Enums report as an index and accept a name
-
-`get_param` answers an enum as its index; `set_param` accepts the index or the
-option name. An unknown name is ignored rather than silently becoming index 0 —
-`atoi("Cutoff")` is 0, which is NONE on every enum here, and that would turn a
-typo into "off".
 
 ### Every control needs a page and a reachable setter
 
-Both failures look identical on the panel: a knob that renders and snaps back to
-zero. A parameter on no page gets a generic widget; a setter that falls through
-its own dispatch never stores. Two faults of exactly this kind were found here —
-a clamp of `0..7` against a fifteen-option destination list, and missing int
-branches for `rev_mode` and `stereo`.
+Both failures look identical on the panel: a knob that renders and writes
+nothing. Nine manifest keys are currently in that state — see below.
 
 ### The manifest and the headers cannot drift
 
-`pages.json` and `module.json` are the source; `tools/gen.py` writes
-`gematria_names.h` and `gematria_ui.h` from them and aborts on an inconsistent
-layout — more than eight knobs on a page, a key on two pages, a parameter on no
-page, more than 33 parameters. Never hand-edit the generated headers.
+`pages.json` and `module.json` are the source; `tools/gen.py` writes the
+generated headers. Never hand-edit them.
 
 ## Known open items
 
-- **Parameter locks are untested on hardware.** Automation recording needs the
-  module loaded into a slot, unmuted, with the Record arm steady — a host-side
-  condition, not something the module can fix.
-- **`Stop` and the lathe ends are declared but not yet wired.** The manifest
-  offers nine speed positions; the engine's ratio table, clamp and unity test
-  were written for five. Selecting a position past the fifth reads beyond the
-  table.
-- **`transport_run` never goes false.** The platter gate tests `a_hz > 0`,
-  which is always true, so the drag is unconditional rather than running only
-  while the clock advances.
-- **The sections that sweep raw keys still list retired ones** (`swing`,
-  `tape`, `circuit`, `order`, `shape`, `pitch_voice`, `link`, `dyn_sens`,
-  `dynamics`, `makeup`, `predelay`, `hiss`) and report false `DEAD` lines.
+- **Spring does not yet sound like a spring.** The dispersion chain sits in front
+  of the tank rather than in a feedback loop, its delays top out under 3 ms where
+  a real tank round-trips in 33 to 41 ms, and its allpass coefficients climb to
+  0.87, so it reads as a ringing comb. Twang is a dry/wet crossfade, so it can
+  only trade level away rather than deepen the chirp.
+- **Reverb level.** The tank's input and output gains (`gin`, `OUT_GAIN`) were
+  set low enough that Reverb at full was barely audible. A rebalance has been
+  built but not yet confirmed on hardware, and the four spaces have not been
+  level-matched.
+- **Nine keys are declared in the manifest with no setter in the engine** —
+  `swing`, `rev_cross`, `s1_amt` through `s4_amt`, `dynamics`, `makeup` and
+  `output`. These knobs render and write nothing, so the matrix depths and the
+  limiter's trim do not currently work.
+- **Parameter locks are untested on hardware.**
 
 ## Credits and licensing
 
-Original code, MIT. No third-party source is copied. Schwung's plugin API
-headers are MIT, © Charles Vestal and contributors, and are vendored verbatim in
-`vendor/schwung/`.
+Original code, MIT. Schwung's plugin API headers are MIT, © Charles Vestal and
+contributors, vendored verbatim in `vendor/schwung/`.
 
-Thanks to [Schwung](https://github.com/charlesvestal/schwung) for the module
-platform and its documentation, and to
+Thanks to [Schwung](https://github.com/charlesvestal/schwung), and to
 [Model-72](https://github.com/sd88me/schwung-model72),
 [setBfree for Schwung](https://github.com/pdubucq/schwung-setbfree) and
 [Shimwash](https://github.com/twinpowers/schwung-shimwash) for the module layout
