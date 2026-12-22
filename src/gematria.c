@@ -185,7 +185,6 @@ struct gematria_state_t {
     int   p_rev_mode;   /* 0 Room, 1 Plate, 2 Hall */
     int   p_stereo;    /* 0 Mono, 1 Stereo, 2 Stereo Wide: the dual-filter mode */
     float p_cutoff, p_reso, p_sweep, p_link, p_dyn_sens;
-    float p_lh;             /* LH: the output LP/HP sweep */
     svf6_t svf6_l, svf6_r;      /* the six-mode filter */
     gm_ladder_t       gml_l, gml_r;      /* the Moog ladder, one per side  */
     gm_ladder_coeff_t gml_c;             /* recomputed on knob change only */
@@ -379,7 +378,7 @@ gematria_state_t *gematria_create(double sample_rate)
     s->p_rattle = 0.5f;
     s->p_predelay = 0.0f; s->p_rev_mode = 0; s->p_stereo = 1;      s->p_cutoff = 0.7f;   s->p_reso = 0.3f;
     s->p_sweep = 0.0f;    s->p_link = 0.0f;   s->p_dyn_sens = 0.0f;
-    s->p_lh = 0.5f;                       /* noon: open */
+
     s->p_filt_type = 0;    s->p_pitch_voice = 0; s->p_hiss = 0.0f;
     s->echo_rd_l = 0.0;   s->echo_rd_r = 0.0;  s->hiss_state = 12345u;
     s->p_s1_src = 0; s->p_s1_dst = 0; s->p_s1_amt = 0.0f;
@@ -961,27 +960,6 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
  * Two of the same SVF core as the front filter, so it costs the same six
  * multiplies a sample and there is one filter implementation to maintain.
  * -------------------------------------------------------------------- */
-static void gm_lh(gematria_state_t *s, float *l, float *r, int frames)
-{
-    int n;
-    float k = gm_clampf(s->p_lh, 0.0f, 1.0f);
-    float lp_gain = (k < 0.5f) ? 1.0f : (1.0f - (k - 0.5f) * 2.0f);
-    float hp_gain = (k > 0.5f) ? 1.0f : (k * 2.0f);
-    float corner  = 20.0f * powf(1000.0f, fabsf(k - 0.5f) * 2.0f);
-    if (corner > SR_HZ * 0.45f) corner = SR_HZ * 0.45f;
-
-    if (k == s->lh_k_last && corner == s->lh_corner_last) {
-        /* unchanged: just the six multiplies a sample */
-    } else {
-        s->lh_l.mode = 0; svf6_set(&s->lh_l, corner, 0.2f, s->sr);
-        s->lh_r.mode = 1; svf6_set(&s->lh_r, corner, 0.2f, s->sr);
-        s->lh_k_last = k; s->lh_corner_last = corner;
-    }
-    for (n = 0; n < frames; n++) {
-        l[n] = svf6_step(&s->lh_l, l[n]) * lp_gain + svf6_step(&s->lh_r, l[n]) * hp_gain;
-        r[n] = svf6_step(&s->lh_l, r[n]) * lp_gain + svf6_step(&s->lh_r, r[n]) * hp_gain;
-    }
-}
 
 static void gm_reverb(gematria_state_t *s, float *l, float *r, int frames)
 {
