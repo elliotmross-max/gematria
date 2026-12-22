@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gematria · Moongriffin</title>
+<meta name="description" content="A clocked dub delay for Ableton Move: an echo engine called Spool, Room / Plate / Hall reverb, and a seven-type resonant filter — locked to host tempo.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="masthead"><div class="wrap">
+  <p class="eyebrow">Moongriffin · dub delay</p>
+  <h1>Gematria</h1>
+  <p class="model"><b>GMT · v0.7.0</b><span>Moongriffin</span></p>
+</div></header>
+<main class="wrap">
+  <p class="lede">A clocked dub delay. An echo engine called Spool, a three-space reverb and a seven-type resonant filter, all locked to the host tempo so every repeat lands on the grid.</p>
+  <div class="cols"><p>The filter can sit at either end of the chain. Pre puts it first, so it shapes what feeds the echo; Post puts it last, where it colours the whole wet result and behaves like a master filter. Order switches between them.</p><p>The echo's Interval transposes the repeats in musical steps, and changes glide the way a capstan drags tape rather than snapping to the new pitch.</p></div>
+  <nav class="toc" aria-label="Contents"><ol>
+    <li><a href="#s1">Filter</a></li>
+    <li><a href="#s2">The Pulse — Spool</a></li>
+    <li><a href="#s3">Echo Types</a></li>
+    <li><a href="#s4">The Chamber</a></li>
+    <li><a href="#s5">The Matrix</a></li>
+    <li><a href="#s6">The Matrix II</a></li>
+    <li><a href="#s7">What is not on the panel</a></li>
+  </ol></nav>
+
+  <h2 id="s1">Filter</h2>
+  <div class="cols"><p>Seven types share one cutoff range, roughly 20 Hz to 20 kHz, on an exponential scale. The first six are a topologically-preserving state-variable core; Ladder is a different circuit altogether, and it is the one that thickens as you push it.</p><p>Resonance on the six state-variable types holds a plate at the corner without ever singing. Ladder is the opposite: its four poles give roughly four times the gain at the resonant peak, so it rings hard and nearly self-oscillates at the top of the knob.</p></div>
+  <table><caption>Filter</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
+    <tr><td class="k">Filter Type</td><td class="r">LP · HP · BP · Notch · Peak · Allpass · Ladder</td></tr>
+    <tr><td class="k">Cutoff</td><td class="r">0–1 (≈20 Hz – 20 kHz)</td></tr>
+    <tr><td class="k">Resonance</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Order</td><td class="r">Pre · Post</td></tr>
+    <tr><td class="k">Shape</td><td class="r">Sine · Tri · Square</td></tr>
+    <tr><td class="k">Sweep Depth</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Width</td><td class="r">Mono · Stereo · Stereo Wide</td></tr>
+    <tr><td class="k">Mix</td><td class="r">0–1</td></tr>
+  </tbody></table>
+  <div class="cols"><p><b>Ladder</b> is the Moog 4012 core: four poles with a saturated feedback path, the filter that made the ARP the subject of a patent suit. Two of its traits are worth knowing before you judge it. It loses passband gain as resonance rises — up to about 30% — and that lossiness is most of why it sounds aggressive rather than pretty. And it rolls off well below its nominal cutoff: wide open with no resonance, the corner sits near 2.3 kHz rather than at the top of the band.</p><p><b>Shape</b> is the LFO waveform and applies to all seven types, since the sweep is shared. <b>Sweep Depth</b> sets how far the corner travels; the modulation matrix reaches the same corner by a second path, so the two add.</p></div>
+
+  <h2 id="s2">The Pulse — Spool</h2>
+  <div class="cols"><p>The echo engine is called Spool. Its delay time is musical rather than absolute: Division picks a note value against the host tempo, and the repeats land on the grid. Metre, on The Matrix page, decides how long the pattern cycle runs before it repeats.</p><p>Pattern is how the taps are read. Fwd plays them in order; Rev plays them reversed; Pend walks forward then back; Step jumps between them; Stutr holds one tap and repeats it, which is the stutter a dub mix reaches for.</p></div>
+  <table><caption>The Pulse — Spool</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
+    <tr><td class="k">Echo Division</td><td class="r">1/16 · 1/8 · 3/16 · 1/4 · 3/8 · 1/2</td></tr>
+    <tr><td class="k">Echo Type</td><td class="r">13 machines (see below)</td></tr>
+    <tr><td class="k">Pattern</td><td class="r">Fwd · Rev · Pend · Step · Stutr</td></tr>
+    <tr><td class="k">Interval</td><td class="r">−12 · −7 · 0 · +7 · +12</td></tr>
+    <tr><td class="k">Echo Feedback</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Echo Tone</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Echo Level</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Swing</td><td class="r">0–1</td></tr>
+  </tbody></table>
+  <div class="cols"><p><b>Interval</b> sets the tape ratio in octaves and fifths, and it moves two things at once the way one capstan does: the pitch of the repeats and the gap between them. Turning it while the echo runs drags the pitch over roughly a sixth of a second rather than stepping. On a real machine that drag is the spooling sound — the reason the engine carries the name.</p><p><b>Feedback</b> is the number of audible repeats. Unlike a clean digital delay, which would climb until it clips, Spool darkens and compresses each pass, so the build-up levels off into a sustained roar instead of running away. <b>Echo Tone</b> sets how much the repeats darken as they recirculate.</p></div>
+
+  <h2 id="s3">Echo Types</h2>
+  <div class="cols"><p>Each type is a machine, not an abstract setting. The names are the hardware the behaviour comes from.</p></div>
+  <table><caption>Echo Types</caption><thead><tr><th>Type</th><th class="r">What it is</th></tr></thead><tbody>
+    <tr><td class="k">Drum Multi-Tap</td><td class="r">Binson Echorec — four playback heads around a wire-wrapped steel drum, taps at roughly 75/150/225/300 ms</td></tr>
+    <tr><td class="k">Chorus Analog</td><td class="r">Roland RE-301 Chorus Echo — tape wander against the dry signal, heard as chorus</td></tr>
+    <tr><td class="k">Flag Sweep</td><td class="r">The RE-201's floating tape — pitch drags when the rate moves under signal</td></tr>
+    <tr><td class="k">Studio Mod</td><td class="r">A studio tape deck used as an echo, before purpose-built units existed</td></tr>
+    <tr><td class="k">Reverse Mod</td><td class="r">Echoplex Sound-on-Sound — the erase head off, playback and record at once</td></tr>
+    <tr><td class="k">Dark BBD</td><td class="r">Bucket-brigade analogue delay — not tape; repeats darken stage by stage</td></tr>
+    <tr><td class="k">Twin-Drum</td><td class="r">Two tap streams overlapping, so they beat against each other</td></tr>
+    <tr><td class="k">Tube Reel</td><td class="r">Echoplex EP-3 — a valve front end that distorts before the tape does</td></tr>
+    <tr><td class="k">Multi-Head Tape</td><td class="r">Roland Space Echo — three fixed heads, twelve selectable combinations</td></tr>
+    <tr><td class="k">Hybrid Cluster</td><td class="r">Tape echoes chained, one feeding the next, as studios did before the Copicat</td></tr>
+    <tr><td class="k">Octave Reverse</td><td class="r">The pitch consequence of speed — halve the delay time and the repeats rise an octave</td></tr>
+    <tr><td class="k">Tape Sketchpad</td><td class="r">Sound-on-Sound used as a looper to build parts up</td></tr>
+    <tr><td class="k">Harmonic Reso</td><td class="r">Self-oscillation — feedback on the verge of running, tamed by tape saturation</td></tr>
+  </tbody></table>
+  <div class="cols"><p>Four of the thirteen read more than one tape position: Drum Multi-Tap, Twin-Drum, Multi-Head Tape and Hybrid Cluster each add a second tap. The rest read a single moving position, so their character comes from the tone of the repeats and how they recirculate rather than from tap spacing.</p></div>
+
+  <h2 id="s4">The Chamber</h2>
+  <div class="cols"><p>A three-space reverb: Room, Plate or Hall, with the decay shaped per band rather than by one length control. Bass, Mid and Treble each damp or extend their part of the tail, which is how a long low tail and a short bright one can coexist.</p><p>There is no spring here and no tank rattle. Room, Plate and Hall are the three spaces.</p></div>
+  <table><caption>The Chamber</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
+    <tr><td class="k">Reverb</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Reverb Mode</td><td class="r">Room · Plate · Hall</td></tr>
+    <tr><td class="k">Bass Decay</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Mid Decay</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Rev Cross</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Treble Damp</td><td class="r">0–1</td></tr>
+    <tr><td class="k">Pre-Delay</td><td class="r">0–1</td></tr>
+  </tbody></table>
+  <div class="cols"><p><b>Rev Cross</b> feeds one side of the tank into the other, so the tail spreads across the stereo field rather than sitting in the middle. <b>Pre-Delay</b> holds the reverb back from the dry signal, which keeps the source articulate at high reverb settings.</p></div>
+
+  <h2 id="s5">The Matrix</h2>
+  <div class="cols"><p>Two modulation slots and the metre. Every slot is a source, a destination and a depth, and any source reaches any destination. The destination is compared as an integer before any floating-point work, so a slot pointing at nothing costs a single comparison.</p></div>
+  <table><caption>The Matrix</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
+    <tr><td class="k">Numerator</td><td class="r">1–64</td></tr>
+    <tr><td class="k">Denominator</td><td class="r">1–64</td></tr>
+    <tr><td class="k">Mod Source 1</td><td class="r">None · LFO A · LFO B · Sample &amp; Hold · Envelope Follower</td></tr>
+    <tr><td class="k">Mod Target 1</td><td class="r">None · Cutoff · Reso · EchoTone · Reverb · RevMid · Sweep · Echo Time · Clock</td></tr>
+    <tr><td class="k">Mod Depth 1</td><td class="r">−1 – 1 (bipolar)</td></tr>
+    <tr><td class="k">Mod Source 2</td><td class="r">None · LFO A · LFO B · Sample &amp; Hold · Envelope Follower</td></tr>
+    <tr><td class="k">Mod Target 2</td><td class="r">same list as slot 1</td></tr>
+    <tr><td class="k">Mod Depth 2</td><td class="r">−1 – 1 (bipolar)</td></tr>
+  </tbody></table>
+  <div class="cols"><p>Metre is two adjustable numbers rather than a fixed list, any figure up to /64. The cycle counts eighth-notes and is compared against the host clock, so a metre that does not divide the bar walks across it: 7/8 against a 4/4 project realigns every second bar. That drift is the point — it is what makes the pattern move against the track instead of sitting on it.</p><p>Depth is bipolar. A negative depth inverts the source, which is how one LFO opens the filter while another closes the reverb.</p></div>
+
+  <h2 id="s6">The Matrix II</h2>
+  <div class="cols"><p>Two more slots and the stereo width.</p></div>
+  <table><caption>The Matrix II</caption><thead><tr><th>Control</th><th class="r">Range or options</th></tr></thead><tbody>
+    <tr><td class="k">Mod Source 3</td><td class="r">None · LFO A · LFO B · Sample &amp; Hold · Envelope Follower</td></tr>
+    <tr><td class="k">Mod Target 3</td><td class="r">None · Cutoff · Reso · EchoTone · Reverb · RevMid · Sweep · Echo Time · Clock</td></tr>
+    <tr><td class="k">Mod Depth 3</td><td class="r">−1 – 1 (bipolar)</td></tr>
+    <tr><td class="k">Mod Source 4</td><td class="r">None · LFO A · LFO B · Sample &amp; Hold · Envelope Follower</td></tr>
+    <tr><td class="k">Mod Target 4</td><td class="r">same list as slot 3</td></tr>
+    <tr><td class="k">Mod Depth 4</td><td class="r">−1 – 1 (bipolar)</td></tr>
+    <tr><td class="k">Width Link</td><td class="r">0–1</td></tr>
+  </tbody></table>
+  <div class="cols"><p><b>Width Link</b> acts on the stereo width of the whole wet path, not on one section. It is the single control for how far apart the processed signal sits, independent of the Width setting on the Filter page, which decides the mode before the signal is processed.</p></div>
+
+  <h2 id="s7">What is not on the panel</h2>
+  <div class="cols"><p>Two LFOs run free against the host clock and are reshaped by one shared Shape control on the Filter page — there are no separate rate knobs, because the rate is the clock. Sample &amp; Hold steps to a new random value on each clock step; the Envelope Follower tracks the input level.</p><p>Mix is the dry/wet balance and sits on the Filter page with the rest of the chain controls. At its lowest setting the filter, echo and reverb are all bypassed and the signal passes at unity.</p></div>
+
+  <footer class="foot"><p>Gematria · Moongriffin · MIT. A clocked dub delay for Ableton Move and Schwung.</p></footer>
+</main>
+</body>
+</html>
