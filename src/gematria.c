@@ -261,19 +261,6 @@ static inline float gm_pit_ratio(int idx)
     }
 }
 
-/* THE PLATTER. Turntable rpm as a ratio against the 33 1/3 base:
- * 45/33.333 = 1.35, 78/33.333 = 2.34. Stop is zero; the caller gates it
- * on the transport, so the drag exists only while the machine runs. */
-static inline float gm_platter_ratio(int idx)
-{
-    switch (idx) {
-        case 0:  return 0.0f;      /* Stop */
-        case 1:  return 1.0f;      /* 33   */
-        case 2:  return 1.35f;     /* 45   */
-        case 3:  return 2.34f;     /* 78   */
-        default: return 1.0f;
-    }
-}
 
 /* ---- vinyl: the platter's surface noise --------------------------------
  * A stopped platter makes none, so the bed is scaled by the platter position:
@@ -661,61 +648,6 @@ static float gm_echo_read(const float *buf, unsigned w, double delay, unsigned m
     return buf[i0] * (float)(1.0 - frac) + buf[i1] * (float)frac;
 }
 
-/* ---- the platter: crackle, dust, rumble ---------------------------------
- * Three layers, the way the vinyl emulations that model this split it
- * (DustyTable, Needlepoint, AudioThing Vinyl):
- *
- *   CRACKLE  sparse ticks. The RATE comes from the platter, not a taste
- *            knob: DustyTable derives click frequency from the groove's
- *            linear velocity, v = 2 pi r rpm / 60, so 78 fires more often
- *            than 33 and Stop fires none. A fraction are periodic, so the
- *            same hit recurs per rotation -- Needlepoint's large dust.
- *   DUST     the fine continuous texture under the ticks, band-limited.
- *   RUMBLE   the bearing's low hum, scaled by rpm, gone at Stop.
- *
- * AGE (the Decoder) makes the pressing more worn: more ticks, more dust.
- * The bed runs BEFORE the reverb, so a space hears it and places it.
- * ---------------------------------------------------------------------- */
-static void gm_platter_bed(gematria_state_t *s, float *l, float *r, int frames)
-{
-    int n;
-    float amt = s->p_hiss;
-    if (amt <= 0.0005f) return;
-
-    /* platter: 0 Stop, 1 33, 2 45, 3 78. Velocity is proportional to rpm. */
-    static const float rpm[4] = { 0.0f, 1.0f, 1.35f, 2.34f };
-    int pi = s->p_speed; if (pi < 0 || pi > 3) pi = 1;
-    float vel = rpm[pi];
-    if (vel <= 0.0f) return;                 /* a stopped platter is silent */
-
-    float worn  = s->g_eff;                  /* 0 Clean .. 1 Lost */
-    float ticks = (3.0f + 40.0f * amt) * vel * (1.0f + 1.5f * worn) / s->sr;
-    float dust  = 0.020f * amt * vel * (1.0f + 0.8f * worn);
-    float rumble= 0.035f * amt * vel * vel;
-
-    s->sp_rum_ph += 41.0f * s->sr_inv * vel;   /* ~41 Hz bearing hum */
-    if (s->sp_rum_ph >= 1.0f) s->sp_rum_ph -= 1.0f;
-
-    for (n = 0; n < frames; n++) {
-        float h;
-        s->hiss_state = s->hiss_state * 1664525u + 1013904223u;
-        h = ((float)((s->hiss_state >> 8) & 0xFFFFu) / 65536.0f) * 2.0f - 1.0f;
-
-        /* a tick, when the draw falls under the rate */
-        float u = (float)((s->hiss_state >> 16) & 0xFFFFu) / 65536.0f;
-        if (u < ticks) {
-            float k = ((float)((s->hiss_state >> 4) & 0xFFu) / 255.0f) * 2.0f - 1.0f;
-            s->sp_tick = k * 2.4f;
-        }
-        s->sp_tick *= 0.9993f;                /* short decay: a tick, not a tone */
-
-        float dustf = h * dust;
-        float rum = sinf(s->sp_rum_ph * GM_TWO_PI) * rumble;
-
-        l[n] += s->sp_tick + dustf + rum;
-        r[n] += s->sp_tick + dustf + rum;
-    }
-}
 
 /* ---- the platter: crackle, dust, rumble ---------------------------------
  * Three layers, the way the vinyl emulations that model this split it
@@ -1490,7 +1422,6 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
     if (s->p_order == 0) { gm_filter(s, fl, fr, frames); gm_echo(s, fl, fr, frames); }
     else                 { gm_echo(s, fl, fr, frames); }   /* filter moves after the reverb */
     /* The platter's bed, ahead of the reverb: a space hears it and places it. */
-    /* gm_platter_bed(s, fl, fr, frames);  vinyl bed disabled */
     gm_reverb(s, fl, fr, frames);
     if (s->p_order != 0) gm_filter(s, fl, fr, frames);   /* Post: filter after reverb */
 
