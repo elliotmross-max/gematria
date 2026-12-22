@@ -6,7 +6,6 @@
 
 #define N      8          /* delay lines            */
 #define NAP    4          /* input allpass stages   */
-#define NSP    6          /* spring dispersion stages */
 #define TWO_PI 6.28318530718f
 #define OUT_GAIN 0.55f    /* calibrated in tests/test_reverb.c */
 
@@ -38,14 +37,6 @@ struct gm_rev {
     float   ap_len_l[NAP], ap_len_r[NAP];
     float   diff, t_diff;
 
-    /* spring: a dispersive allpass chain. Highs travel slower than lows
-     * through a coil, so an impulse leaves the chain as a chirp that climbs.
-     * Six stages, each a first-order allpass with its own short delay; the
-     * delays are deliberately not in ratio, so the chirp smears rather than
-     * warbling on one note. Twang sets how far the signal goes in. */
-    line_t  sp_l[NSP], sp_r[NSP];
-    float   sp_a[NSP];               /* allpass coefficient per stage  */
-    float   sp_twang, t_twang;       /* smoothed depth                 */
 
     /* output stage */
     float   width, t_width;
@@ -114,7 +105,7 @@ void gm_rev_params_default(gm_rev_params_t *p)
     p->type = GM_REV_HALL;  p->decay = 0.45f;  p->low_decay = 0.5f;  p->cross = 0.4f;
     p->treble = 0.5f;
     p->mod = GM_REV_MOD_LOW; p->diffusion = 0.6f; p->predelay = 0.0f; p->width = 0.5f;
-    p->fidelity = GM_REV_HIFI; p->lofi_rate = 0.4f; p->twang = 0.5f;
+    p->fidelity = GM_REV_HIFI; p->lofi_rate = 0.4f;
 }
 
 static void load_type(gm_rev_t *r, int type)
@@ -166,7 +157,7 @@ gm_rev_t *gm_rev_create(float sr)
     for (i = 0; i < N; i++) { r->g_mid[i] = r->t_mid[i]; r->g_low[i] = r->t_low[i]; }
     r->a_cross = r->t_cross; r->diff = r->t_diff; r->width = r->t_width;
     r->mod_depth = r->t_mod_depth; r->rot_depth = r->t_rot_depth; r->pd_cur = r->t_pd;
-    r->a_damp = r->t_damp; r->sp_twang = r->t_twang;
+    r->a_damp = r->t_damp;
     return r;
 }
 
@@ -248,7 +239,6 @@ static void retarget(gm_rev_t *r)
     r->t_diff  = clamp01(p->diffusion);
     r->t_width = clamp01(p->width);
     r->t_pd    = clamp01(p->predelay) * 0.5f * r->sr;
-    r->t_twang = clamp01(p->twang);
 
     r->mod_mode = mod;
     switch (mod) {
@@ -286,9 +276,6 @@ void gm_rev_process(gm_rev_t *r, const float *inl, const float *inr,
     const float SM = 0.25f;                       /* per-block parameter smoothing */
     const float gin = 0.35f;                      /* input injection per line      */
     const float h = 2.0f / (float)N;              /* Householder                   */
-    /* the spring is only in circuit for GM_REV_SPRING; otherwise it is a
-     * straight wire and costs six comparisons, not six allpasses a sample */
-    const int spring = (r->type == GM_REV_SPRING || r->pending_type == GM_REV_SPRING);
     int n, i;
 
     /* Each parameter moves a quarter of the way to its target per block, as a
@@ -296,7 +283,7 @@ void gm_rev_process(gm_rev_t *r, const float *inl, const float *inr,
      * stair-step at a block boundary. */
     float inv_f = frames > 0 ? 1.0f / (float)frames : 0.0f;
     float gm_inc[N], gl_inc[N];
-    float cross_inc, damp_inc, diff_inc, width_inc, depth_inc, rot_inc, twang_inc;
+    float cross_inc, damp_inc, diff_inc, width_inc, depth_inc, rot_inc;
     for (i = 0; i < N; i++) {
         gm_inc[i] = (r->t_mid[i] - r->g_mid[i]) * SM * inv_f;
         gl_inc[i] = (r->t_low[i] - r->g_low[i]) * SM * inv_f;
@@ -307,7 +294,6 @@ void gm_rev_process(gm_rev_t *r, const float *inl, const float *inr,
     width_inc = (r->t_width - r->width) * SM * inv_f;
     depth_inc = (r->t_mod_depth - r->mod_depth) * SM * inv_f;
     rot_inc   = (r->t_rot_depth - r->rot_depth) * SM * inv_f;
-    twang_inc = (r->t_twang - r->sp_twang) * SM * inv_f;
 
     for (n = 0; n < frames; n++) {
         float xl = inl[n], xr = inr[n];
@@ -316,7 +302,6 @@ void gm_rev_process(gm_rev_t *r, const float *inl, const float *inr,
         for (i = 0; i < N; i++) { r->g_mid[i] += gm_inc[i]; r->g_low[i] += gl_inc[i]; }
         r->a_cross += cross_inc; r->a_damp += damp_inc; r->diff += diff_inc;
         r->width += width_inc; r->mod_depth += depth_inc; r->rot_depth += rot_inc;
-        r->sp_twang += twang_inc;
 
         /* ---- type change: fade out, rebuild, fade in ---- */
         if (r->pending_type != r->type) {
@@ -333,28 +318,6 @@ void gm_rev_process(gm_rev_t *r, const float *inl, const float *inr,
             if (r->fade > 1.0f) r->fade = 1.0f;
         }
 
-        /* ---- spring dispersion, ahead of the diffusion ----
-         * The coil is a cascade of allpass stages. Each stage delays the low
-         * group more than the high group, so an impulse leaves as a chirp that
-         * climbs -- the Twangstrom behaviour. twang crossfades the chain in, so
-         * at 0 the signal is dry and at 1 it is fully dispersive. */
-        if (spring && r->sp_twang > 0.0005f) {
-            float sl = xl, sr_ = xr;
-            for (i = 0; i < NSP; i++) {
-                float a = r->sp_a[i];
-                float dl = hermite(&r->sp_l[i], SP_MS[i] * 0.001f * r->sr);
-                float dr = hermite(&r->sp_r[i], SP_MS[i] * 0.001f * r->sr);
-                float ul = sl - a * dl, ur = sr_ - a * dr;
-                r->sp_l[i].b[r->sp_l[i].w] = flush(ul);
-                r->sp_r[i].b[r->sp_r[i].w] = flush(ur);
-                r->sp_l[i].w = (r->sp_l[i].w + 1u) & r->sp_l[i].mask;
-                r->sp_r[i].w = (r->sp_r[i].w + 1u) & r->sp_r[i].mask;
-                sl = dl + a * ul;
-                sr_ = dr + a * ur;
-            }
-            xl += (sl - xl) * r->sp_twang;
-            xr += (sr_ - xr) * r->sp_twang;
-        }
 
         /* ---- pre-delay (fractional, glides when changed) ---- */
         r->pd_cur += (r->t_pd - r->pd_cur) * 0.0005f;
