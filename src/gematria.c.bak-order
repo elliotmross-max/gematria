@@ -76,7 +76,7 @@ typedef struct { float g, k, a1, a2, a3, ic1, ic2; int mode; } svf6_t;
 
 /* Forward: the reference core is defined below gm_svf, and gm_lh above
  * it calls it. Same maths either way -- this is only the declaration. */
-static inline void  svf6_set(svf6_t *f, float fc, float res);
+static inline void  svf6_set(svf6_t *f, float fc, float res, float fs);
 static inline float svf6_step(svf6_t *f, float v0);
 
 struct gematria_state_t {
@@ -149,6 +149,7 @@ struct gematria_state_t {
     svf6_t lh_l, lh_r;          /* the tail: LH sweep          */
     float svf6_fc_last, svf6_res_last, svf6_sm;   /* coeff + glider */
     float lh_k_last;        /* LH: last knob value */
+    float lh_corner_last;   /* LH keeps its own corner, not the front filter's */
     int   p_pitch_voice;
     float p_hiss;
     float sp_tick;      /* the crackle: a decaying tick */
@@ -729,17 +730,13 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
      * gm_platter_ratio carries the turntable rpm (33, 45, 78). Their product
      * is what the old nine-position array did, except the two are now separate
      * controls: a fifth up on a faster platter is finally askable. */
-    float iv = (s->p_tape == 2) ? 1.0f : gm_pit_ratio(s->p_tape < 2 ? s->p_tape : s->p_tape - 1);
+    float iv = gm_pit_ratio(s->p_speed);   /* Interval = p_speed (0 -12, 2 unity, 4 +12) */
     /* Speed is a destination: the tape ratio itself glides, the way a
      * capstan does, instead of stepping between five positions. */
-    float tps = iv * gm_platter_ratio(s->p_speed) * exp2f(s->add_speed);
+    float tps = iv * exp2f(s->add_speed);
     /* The platter: walk toward tps, never jump. Gate on the clock so the
      * drag only exists while the machine is running. */
     {
-        float sl = 1.0f - expf(-6.0f / s->sr);   /* ~160 ms to settle */
-        if (!s->transport_run) tps = s->speed_slew;
-        s->speed_slew += (tps - s->speed_slew) * sl;
-        tps = s->speed_slew;
     }
     t = t / tps;
     unsigned d = (unsigned)(t * s->sr);
@@ -842,8 +839,11 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
         unsigned rp = (s->echo_w - (unsigned)s->echo_off_cur) & mask;
         float dl, dr;
 
-        if (s->p_speed != 1) {   /* unity is index 4 now that Stop leads */              /* tape running off speed */         /* resampled read: transposes the repeats */
-            float pr = tps;                 /* the same tps that set the time */
+        if (fabsf(tps - 1.0f) > 0.0001f) {   /* fractional read only when off-unity */              /* tape running off speed */         /* resampled read: transposes the repeats */
+            /* capstan: walk toward tps once per sample, ~160 ms to settle */
+            s->speed_slew += (tps - s->speed_slew) *
+                             (1.0f - expf(-1.0f / (float)(s->sr * 0.16f)));
+            float pr = s->speed_slew;
             /* Offset is measured against echo_w, which already advances one
              * per sample, so it must advance by (pr - 1). The old -= pr
              * gave an absolute advance of 1 - pr: right only at pr 0.5. */
@@ -928,12 +928,12 @@ static void gm_lh(gematria_state_t *s, float *l, float *r, int frames)
     float corner  = 20.0f * powf(1000.0f, fabsf(k - 0.5f) * 2.0f);
     if (corner > SR_HZ * 0.45f) corner = SR_HZ * 0.45f;
 
-    if (k == s->lh_k_last && corner == s->svf6_fc_last) {
+    if (k == s->lh_k_last && corner == s->lh_corner_last) {
         /* unchanged: just the six multiplies a sample */
     } else {
-        s->lh_l.mode = 0; svf6_set(&s->lh_l, corner, 0.2f);
-        s->lh_r.mode = 1; svf6_set(&s->lh_r, corner, 0.2f);
-        s->lh_k_last = k; s->svf6_fc_last = corner;
+        s->lh_l.mode = 0; svf6_set(&s->lh_l, corner, 0.2f, s->sr);
+        s->lh_r.mode = 1; svf6_set(&s->lh_r, corner, 0.2f, s->sr);
+        s->lh_k_last = k; s->lh_corner_last = corner;
     }
     for (n = 0; n < frames; n++) {
         l[n] = svf6_step(&s->lh_l, l[n]) * lp_gain + svf6_step(&s->lh_r, l[n]) * hp_gain;
@@ -1231,15 +1231,15 @@ static float gm_mod_sum(const gematria_state_t *s, int dst)
  * costs six multiplies a sample and nothing else.
  * ------------------------------------------------------------------- */
 
-static inline void svf6_set(svf6_t *f, float fc, float res)
+static inline void svf6_set(svf6_t *f, float fc, float res, float fs)
 {
-    float nyq = SR_HZ * 0.5f;
-    if (fc < 20.0f) fc = 20.0f;
+    float nyq = fs * 0.5f;
+    if (fc < 8.0f) fc = 8.0f;
     if (fc > nyq * 0.99f) fc = nyq * 0.99f;
     if (res < 0.0f) res = 0.0f;
     if (res > 1.0f) res = 1.0f;
-    f->g  = tanf(3.14159265f * fc * SR_INV);
-    f->k  = 2.0f - 2.0f * res;
+    f->g  = tanf(3.14159265f * fc / fs);
+    f->k  = 2.0f - 1.7f * res;
     if (f->k < 0.0001f) f->k = 0.0001f;
     f->a1 = 1.0f / (1.0f + f->g * (f->g + f->k));
     f->a2 = f->g * f->a1;
@@ -1284,13 +1284,13 @@ static void gm_filter_svf6(gematria_state_t *s, float *l, float *r, int frames)
     fc  = 20.0f * powf(1000.0f, gm_clampf(s->eff_cutoff, 0.0f, 1.0f));
     fc *= exp2f((s->p_sweep + s->add_sweep) * 3.0f * s->clk_a);
     fc *= exp2f(s->p_dyn_sens * 4.0f * s->env_val);
-    if (fc > SR_HZ * 0.45f) fc = SR_HZ * 0.45f;
+    if (fc > s->sr * 0.45f) fc = s->sr * 0.45f;
     if (fc < 8.0f) fc = 8.0f;
     res = gm_clampf(s->eff_reso, 0.0f, 1.0f);
 
     if (fc != s->svf6_fc_last || res != s->svf6_res_last) {
-        svf6_set(&s->svf6_l, fc, res);
-        svf6_set(&s->svf6_r, fc, res);
+        svf6_set(&s->svf6_l, fc, res, s->sr);
+        svf6_set(&s->svf6_r, fc, res, s->sr);
         s->svf6_fc_last = fc; s->svf6_res_last = res;
     }
     s->svf6_l.mode = mode;
@@ -1362,8 +1362,6 @@ static void gm_filter(gematria_state_t *s, float *l, float *r, int frames)
      * used to live here mixed filter shapes with grit stages; the
      * shapes are the core's six modes and the grit moved to Circuit. */
     gm_filter_svf6(s, l, r, frames);
-}
- }
 }
 
 void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
@@ -1449,7 +1447,7 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
     if (s->p_order == 0) { gm_filter(s, fl, fr, frames); gm_echo(s, fl, fr, frames); }
     else                 { gm_echo(s, fl, fr, frames); gm_filter(s, fl, fr, frames); }
     /* The platter's bed, ahead of the reverb: a space hears it and places it. */
-    gm_platter_bed(s, fl, fr, frames);
+    /* gm_platter_bed(s, fl, fr, frames);  vinyl bed disabled */
     gm_reverb(s, fl, fr, frames);
 
     /* Compression sits at the very end, before Output: this is what lets it

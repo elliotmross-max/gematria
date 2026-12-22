@@ -144,6 +144,7 @@ struct gematria_state_t {
     int   p_rev_mode;   /* 0 Room, 1 Plate, 2 Hall */
     int   p_stereo;    /* 0 Mono, 1 Stereo, 2 Stereo Wide: the dual-filter mode */
     float p_cutoff, p_reso, p_sweep, p_link, p_dyn_sens;
+    float p_lh;             /* LH: the output LP/HP sweep */
     svf6_t svf6_l, svf6_r;      /* the front filter, ref core */
     svf6_t lh_l, lh_r;          /* the tail: LH sweep          */
     float svf6_fc_last, svf6_res_last, svf6_sm;   /* coeff + glider */
@@ -1264,6 +1265,42 @@ static inline float svf6_step(svf6_t *f, float v0)
     }
 }
 
+/* ---- the front filter, on the reference core ----------------------------
+ * Six modes, log cutoff, resonance to self-oscillation -- the behaviour of
+ * charlesvestal/schwung-filter's SVF -- and svf6_set runs only when the
+ * cutoff or the resonance moved, so a held knob is six multiplies a sample.
+ * The grit stages that used to be type values 3..7 are now the Circuit
+ * control on The Amp, where the saturation already lives.
+ * -------------------------------------------------------------------- */
+static void gm_filter_svf6(gematria_state_t *s, float *l, float *r, int frames)
+{
+    int n, mode = s->p_filt_type;
+    float fc, res;
+
+    if (mode < 0) mode = 0;
+    if (mode > 5) mode = 5;                      /* LP HP BP Notch Peak AP */
+
+    /* the sweep, the dynamics and the link, folded into one corner */
+    fc  = 20.0f * powf(1000.0f, gm_clampf(s->eff_cutoff, 0.0f, 1.0f));
+    fc *= exp2f((s->p_sweep + s->add_sweep) * 3.0f * s->clk_a);
+    fc *= exp2f(s->p_dyn_sens * 4.0f * s->env_val);
+    if (fc > SR_HZ * 0.45f) fc = SR_HZ * 0.45f;
+    if (fc < 8.0f) fc = 8.0f;
+    res = gm_clampf(s->eff_reso, 0.0f, 1.0f);
+
+    if (fc != s->svf6_fc_last || res != s->svf6_res_last) {
+        svf6_set(&s->svf6_l, fc, res);
+        svf6_set(&s->svf6_r, fc, res);
+        s->svf6_fc_last = fc; s->svf6_res_last = res;
+    }
+    s->svf6_l.mode = mode;
+    s->svf6_r.mode = mode;
+    for (n = 0; n < frames; n++) {
+        l[n] = svf6_step(&s->svf6_l, l[n]);
+        r[n] = svf6_step(&s->svf6_r, r[n]);
+    }
+}
+
 static void gm_svf(gematria_state_t *s, float *l, float *r, int frames,
                    float g, float k, int grit, int mode, int gslot)
 {
@@ -1308,12 +1345,12 @@ static void gm_svf(gematria_state_t *s, float *l, float *r, int frames,
         *ic2r = gm_sanitize(2.0f * v2r - *ic2r);
 
         switch (mode) {
-            case 1:  l[n] = v1l * GM_MAKEUP; r[n] = v1r * GM_MAKEUP; break;  /* BP    */
-            case 2:  l[n] = (xl - k * v1l - v2l) * GM_MAKEUP;
-                     r[n] = (xr - k * v1r - v2r) * GM_MAKEUP; break;         /* HP    */
-            case 3:  l[n] = (xl - k * v1l) * GM_MAKEUP;
-                     r[n] = (xr - k * v1r) * GM_MAKEUP; break;                /* Notch */
-            default: l[n] = v2l * GM_MAKEUP; r[n] = v2r * GM_MAKEUP; break;  /* LP    */
+            case 1:  l[n] = v1l * 1.0f; r[n] = v1r * 1.0f; break;  /* BP    */
+            case 2:  l[n] = (xl - k * v1l - v2l) * 1.0f;
+                     r[n] = (xr - k * v1r - v2r) * 1.0f; break;         /* HP    */
+            case 3:  l[n] = (xl - k * v1l) * 1.0f;
+                     r[n] = (xr - k * v1r) * 1.0f; break;                /* Notch */
+            default: l[n] = v2l * 1.0f; r[n] = v2r * 1.0f; break;  /* LP    */
         }
     }
 }
@@ -1321,83 +1358,10 @@ static void gm_svf(gematria_state_t *s, float *l, float *r, int frames,
 /* ---- filter: eight types, from the Phase 5 notes ------------------------- */
 static void gm_filter(gematria_state_t *s, float *l, float *r, int frames)
 {
-    /* FULL SWEEP: 20 Hz at the bottom to 20 kHz at the top, exponential, so
-     * every part of the travel is the same interval in pitch. The old pair of
-     * numbers was 180 * 28, which spans 180 Hz .. 5 kHz -- the bottom of the
-     * sweep was missing and the ceiling above it was unreachable, so the knob
-     * felt like half a control. Cutoff 0 -> 20 Hz, 0.5 -> 632 Hz (the
-     * geometric mean, where a full-band sweep belongs), 1.0 -> 20 kHz. */
-    float fc = 20.0f * powf(1000.0f,
-                   gm_clampf(s->eff_cutoff * 0.85f + (1.0f - s->g_eff) * 0.15f,
-                             0.0f, 1.0f));
-    /* The clocked sweep is a matrix destination now, so metres and tempo
-     * move the filter. */
-    fc *= exp2f((s->p_sweep + s->add_sweep) * 3.0f * s->clk_a);
-    fc *= exp2f(s->p_dyn_sens * 4.0f * s->env_val);     /* opens with input level  */
-    if (fc > 16500.0f) fc = 16500.0f;
-    /* A low-pass fully down should be inaudible: 8 Hz is below the band
-     * we can hear, and the second stage follows it down. */
-    if (fc < 8.0f)     fc = 8.0f;
-
-    /* Dual filter: STEREO offsets the right channel's corner, MONO makes both
-     * channels one filter again -- the behaviour before the second stage. */
-    /* STEREO: the two channels sweep in opposite directions. `spread` sets
-     * how far apart their corners are, so a slow LFO walks the image. MONO
-     * collapses both channels onto one corner. */
-    /* MONO: both channels share one corner. STEREO: the right channel is
-     * offset by Link. STEREO WIDE: both corners sweep, in opposition, so the
-     * image walks -- which is the spread without a second knob. */
-    float fcr = fc;
-    if (s->p_stereo == 1) {
-        fcr = fc * exp2f(s->p_link * 2.0f);
-    } else if (s->p_stereo == 2) {
-        float sp = 0.5f * s->clk_a;
-        fcr = fc * exp2f(s->p_link * 2.0f + sp * 2.0f);
-        fc  = fc * exp2f(-sp * 2.0f);
-    }
-    if (fcr > 16500.0f) fcr = 16500.0f;
-    if (fcr < 8.0f)     fcr = 8.0f;
-
-    float g  = tanf(3.14159265f * fc  * s->sr_inv);
-    float gr = tanf(3.14159265f * fcr * s->sr_inv);
-
-    /* Resonance follows the RHYTHM, not a knob. Echo Division and the metre
-     * are the proportions already running, so the filter's bite changes as
-     * they do -- the same sweep bites differently at 1/16 against 7/8 than
-     * at 1/2 against 4/4. Unit fractions and whole-number ratios, no new
-     * control, nothing new to store. */
-    float clock_bite = (float)(s->p_echo_div + 1) / 6.0f;            /* 1/16 .. 1/2 */
-    float metre_bite = (float)(s->metre_num % 8) / 8.0f;             /* the cycle */
-    float bite = gm_clampf(0.55f * clock_bite + 0.45f * metre_bite, 0.0f, 1.0f);
-    float k  = 1.0f / (0.15f + bite * 1.85f);
-    int   t  = s->p_filt_type;
-
-    /* Type map, manifest order:
-     * 0 SmoothLP 1 SmoothBP 2 SmoothHP 3 GritLP 4 GritBP 5 GritHP 6 GritNotch 7 Hybrid */
-    float tmp_l[GM_MAX_FRAMES], tmp_r[GM_MAX_FRAMES];
-    int n;
-
-    switch (t) {
-        case 0: case 1: case 2:
-            gm_svf(s, l, r, frames, g, k, 0, t, 1);                  /* 12 dB */
-            gm_svf(s, l, r, frames, gr, k, 0, t, 2);                 /* 24 dB */
-            break;
-        case 3: case 4: case 5: case 6:
-            gm_svf(s, l, r, frames, g, k, 1, t - 3, 0);              /* Grit  */
-            break;
-        case 7:                                                      /* Hybrid */
-            for (n = 0; n < frames; n++) { tmp_l[n] = l[n]; tmp_r[n] = r[n]; }
-            gm_svf(s, l, r, frames, g,  k, 0, 0, 0);                /* SmoothLP */
-            gm_svf(s, tmp_l, tmp_r, frames, g * 2.0f, k, 1, 1, 3);   /* GritBP 2x */
-            for (n = 0; n < frames; n++) {
-                l[n] = 0.5f * (l[n] + tmp_l[n]);
-                r[n] = 0.5f * (r[n] + tmp_r[n]);
-            }
-            break;
-        default:
-            gm_svf(s, l, r, frames, g, k, 0, 0, 0);
-            break;
-    }
+    /* One filter now: the reference core. The eight-way switch that
+     * used to live here mixed filter shapes with grit stages; the
+     * shapes are the core's six modes and the grit moved to Circuit. */
+    gm_filter_svf6(s, l, r, frames);
 }
 
 void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
@@ -1483,7 +1447,7 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
     if (s->p_order == 0) { gm_filter(s, fl, fr, frames); gm_echo(s, fl, fr, frames); }
     else                 { gm_echo(s, fl, fr, frames); gm_filter(s, fl, fr, frames); }
     /* The platter's bed, ahead of the reverb: a space hears it and places it. */
-    gm_platter_bed(s, fl, fr, frames);
+    /* gm_platter_bed disabled: Crackle and Platter are out of the manifest */
     gm_reverb(s, fl, fr, frames);
 
     /* Compression sits at the very end, before Output: this is what lets it

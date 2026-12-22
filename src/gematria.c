@@ -74,9 +74,50 @@ typedef struct { int src; int dst; float depth; } gm_slot_t;
 typedef struct { float g, k, a1, a2, a3, ic1, ic2; int mode; } svf6_t;
 
 
+/* ---- the Moog ladder: DS800 core, from moons800.c ---- */
+#define GM_4012_FB         0.42
+#define GM_4012_RES_GAIN   2.6
+#define GM_4012_LOSS       0.22
+#define GM_4012_PASS_FLOOR 0.70
+#define GM_LADDER_CLAMP    8.0
+
+typedef struct { double b0, b1, b2, b3, b4; } gm_ladder_t;
+typedef struct { double f, fb, gain, res, pass; } gm_ladder_coeff_t;
+
+static void gm_ladder_coeff(float cutoff01, float resonance01, float sr,
+                            gm_ladder_coeff_t *c)
+{
+    if (cutoff01 < 0.0f) cutoff01 = 0.0f;
+    if (cutoff01 > 1.0f) cutoff01 = 1.0f;
+    double fc = 20.0 * pow(1000.0, (double)cutoff01) / (double)sr;
+    if (fc > 0.45)  fc = 0.45;
+    if (fc < 0.001) fc = 0.001;
+    double f = fc * 1.16;
+    c->f    = f;
+    c->res  = resonance01;
+    c->fb   = resonance01 * GM_4012_RES_GAIN * (1.0 - GM_4012_FB * f * f);
+    c->gain = 0.35013 * f * f * f * f;
+    c->pass = 1.0 - GM_4012_LOSS * resonance01 * (0.5 + 0.5 * f);
+    if (c->pass < GM_4012_PASS_FLOOR) c->pass = GM_4012_PASS_FLOOR;
+}
+
+static inline double gm_ladder_step(gm_ladder_t *st, double in,
+                                    const gm_ladder_coeff_t *k)
+{
+    double x = (in * k->pass - st->b4 * k->fb) * k->gain;
+    st->b1 = x + 0.3 * st->b0 + (1.0 - k->f) * st->b1;
+    st->b0 = x;
+    st->b2 = st->b1 + 0.3 * st->b1 + (1.0 - k->f) * st->b2;
+    st->b3 = st->b2 + 0.3 * st->b2 + (1.0 - k->f) * st->b3;
+    st->b4 = st->b3 + 0.3 * st->b3 + (1.0 - k->f) * st->b4;
+    if (st->b4 >  GM_LADDER_CLAMP) st->b4 =  GM_LADDER_CLAMP;
+    if (st->b4 < -GM_LADDER_CLAMP) st->b4 = -GM_LADDER_CLAMP;
+    return st->b4;
+}
+
 /* Forward: the reference core is defined below gm_svf, and gm_lh above
  * it calls it. Same maths either way -- this is only the declaration. */
-static inline void  svf6_set(svf6_t *f, float fc, float res);
+static inline void  svf6_set(svf6_t *f, float fc, float res, float fs);
 static inline float svf6_step(svf6_t *f, float v0);
 
 struct gematria_state_t {
@@ -145,10 +186,13 @@ struct gematria_state_t {
     int   p_stereo;    /* 0 Mono, 1 Stereo, 2 Stereo Wide: the dual-filter mode */
     float p_cutoff, p_reso, p_sweep, p_link, p_dyn_sens;
     float p_lh;             /* LH: the output LP/HP sweep */
-    svf6_t svf6_l, svf6_r;      /* the front filter, ref core */
+    svf6_t svf6_l, svf6_r;      /* the six-mode filter */
+    gm_ladder_t       gml_l, gml_r;      /* the Moog ladder, one per side  */
+    gm_ladder_coeff_t gml_c;             /* recomputed on knob change only */
     svf6_t lh_l, lh_r;          /* the tail: LH sweep          */
     float svf6_fc_last, svf6_res_last, svf6_sm;   /* coeff + glider */
     float lh_k_last;        /* LH: last knob value */
+    float lh_corner_last;   /* LH keeps its own corner, not the front filter's */
     int   p_pitch_voice;
     float p_hiss;
     float sp_tick;      /* the crackle: a decaying tick */
@@ -419,7 +463,6 @@ void gematria_set_float(gematria_state_t *s, const char *key, float v)
     else if (!strcmp(key, "sweep_depth"))  s->p_sweep        = v;
     else if (!strcmp(key, "link"))         s->p_link         = v;
     else if (!strcmp(key, "dyn_sens"))     s->p_dyn_sens     = v;
-    else if (!strcmp(key, "lh"))           s->p_lh           = v;
     else if (!strncmp(key, "slot", 4) && strstr(key, "_amt")) {
         s->p_s1_amt = v;
     }
@@ -445,11 +488,11 @@ void gematria_set_int(gematria_state_t *s, const char *key, int v)
     } else if (!strcmp(key, "speed")) {
         /* Table routes the name; the value has to be stored here or p_speed
          * stays at its default and the read never leaves the fixed tap. */
-        s->p_speed = (int)gm_clampf((float)v, 0.0f, 3.0f);   /* Stop 33 45 78 */
+        s->p_speed = (int)gm_clampf((float)v, 0.0f, 4.0f);   /* Interval: -12 -7 unity +7 +12 */
     } else if (!strcmp(key, "pitch_voice")) {
         s->p_pitch_voice = (int)gm_clampf((float)v, 0.0f, 5.0f);
     } else if (!strcmp(key, "filt_type")) {
-        s->p_filt_type = (int)gm_clampf((float)v, 0.0f, 7.0f);
+        s->p_filt_type = (int)gm_clampf((float)v, 0.0f, 6.0f);
     } else if (!strcmp(key, "order")) {
     } else if (!strcmp(key, "metre_num")) {
         /* Metre is one knob now: the numerator sets the cycle, the
@@ -732,14 +775,10 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
     float iv = (s->p_tape == 2) ? 1.0f : gm_pit_ratio(s->p_tape < 2 ? s->p_tape : s->p_tape - 1);
     /* Speed is a destination: the tape ratio itself glides, the way a
      * capstan does, instead of stepping between five positions. */
-    float tps = iv * gm_platter_ratio(s->p_speed) * exp2f(s->add_speed);
+    float tps = iv * exp2f(s->add_speed);
     /* The platter: walk toward tps, never jump. Gate on the clock so the
      * drag only exists while the machine is running. */
     {
-        float sl = 1.0f - expf(-6.0f / s->sr);   /* ~160 ms to settle */
-        if (!s->transport_run) tps = s->speed_slew;
-        s->speed_slew += (tps - s->speed_slew) * sl;
-        tps = s->speed_slew;
     }
     t = t / tps;
     unsigned d = (unsigned)(t * s->sr);
@@ -842,8 +881,11 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
         unsigned rp = (s->echo_w - (unsigned)s->echo_off_cur) & mask;
         float dl, dr;
 
-        if (s->p_speed != 1) {   /* unity is index 4 now that Stop leads */              /* tape running off speed */         /* resampled read: transposes the repeats */
-            float pr = tps;                 /* the same tps that set the time */
+        if (fabsf(tps - 1.0f) > 0.0001f || fabsf(s->speed_slew - 1.0f) > 0.001f) {   /* fractional read only when off-unity */              /* tape running off speed */         /* resampled read: transposes the repeats */
+            /* capstan: walk toward tps once per sample, ~160 ms to settle */
+            s->speed_slew += (tps - s->speed_slew) *
+                             (1.0f - expf(-1.0f / (float)(s->sr * 0.16f)));
+            float pr = s->speed_slew;
             /* Offset is measured against echo_w, which already advances one
              * per sample, so it must advance by (pr - 1). The old -= pr
              * gave an absolute advance of 1 - pr: right only at pr 0.5. */
@@ -928,12 +970,12 @@ static void gm_lh(gematria_state_t *s, float *l, float *r, int frames)
     float corner  = 20.0f * powf(1000.0f, fabsf(k - 0.5f) * 2.0f);
     if (corner > SR_HZ * 0.45f) corner = SR_HZ * 0.45f;
 
-    if (k == s->lh_k_last && corner == s->svf6_fc_last) {
+    if (k == s->lh_k_last && corner == s->lh_corner_last) {
         /* unchanged: just the six multiplies a sample */
     } else {
-        s->lh_l.mode = 0; svf6_set(&s->lh_l, corner, 0.2f);
-        s->lh_r.mode = 1; svf6_set(&s->lh_r, corner, 0.2f);
-        s->lh_k_last = k; s->svf6_fc_last = corner;
+        s->lh_l.mode = 0; svf6_set(&s->lh_l, corner, 0.2f, s->sr);
+        s->lh_r.mode = 1; svf6_set(&s->lh_r, corner, 0.2f, s->sr);
+        s->lh_k_last = k; s->lh_corner_last = corner;
     }
     for (n = 0; n < frames; n++) {
         l[n] = svf6_step(&s->lh_l, l[n]) * lp_gain + svf6_step(&s->lh_r, l[n]) * hp_gain;
@@ -1231,15 +1273,15 @@ static float gm_mod_sum(const gematria_state_t *s, int dst)
  * costs six multiplies a sample and nothing else.
  * ------------------------------------------------------------------- */
 
-static inline void svf6_set(svf6_t *f, float fc, float res)
+static inline void svf6_set(svf6_t *f, float fc, float res, float fs)
 {
-    float nyq = SR_HZ * 0.5f;
-    if (fc < 20.0f) fc = 20.0f;
+    float nyq = fs * 0.5f;
+    if (fc < 8.0f) fc = 8.0f;
     if (fc > nyq * 0.99f) fc = nyq * 0.99f;
     if (res < 0.0f) res = 0.0f;
     if (res > 1.0f) res = 1.0f;
-    f->g  = tanf(3.14159265f * fc * SR_INV);
-    f->k  = 2.0f - 2.0f * res;
+    f->g  = tanf(3.14159265f * fc / fs);
+    f->k  = 2.0f - 1.7f * res;
     if (f->k < 0.0001f) f->k = 0.0001f;
     f->a1 = 1.0f / (1.0f + f->g * (f->g + f->k));
     f->a2 = f->g * f->a1;
@@ -1276,21 +1318,17 @@ static void gm_filter_svf6(gematria_state_t *s, float *l, float *r, int frames)
 {
     int n, mode = s->p_filt_type;
     float fc, res;
-
     if (mode < 0) mode = 0;
-    if (mode > 5) mode = 5;                      /* LP HP BP Notch Peak AP */
-
-    /* the sweep, the dynamics and the link, folded into one corner */
+    if (mode > 5) mode = 5;             /* LP HP BP Notch Peak AP */
     fc  = 20.0f * powf(1000.0f, gm_clampf(s->eff_cutoff, 0.0f, 1.0f));
     fc *= exp2f((s->p_sweep + s->add_sweep) * 3.0f * s->clk_a);
     fc *= exp2f(s->p_dyn_sens * 4.0f * s->env_val);
-    if (fc > SR_HZ * 0.45f) fc = SR_HZ * 0.45f;
+    if (fc > s->sr * 0.45f) fc = s->sr * 0.45f;
     if (fc < 8.0f) fc = 8.0f;
     res = gm_clampf(s->eff_reso, 0.0f, 1.0f);
-
     if (fc != s->svf6_fc_last || res != s->svf6_res_last) {
-        svf6_set(&s->svf6_l, fc, res);
-        svf6_set(&s->svf6_r, fc, res);
+        svf6_set(&s->svf6_l, fc, res, s->sr);
+        svf6_set(&s->svf6_r, fc, res, s->sr);
         s->svf6_fc_last = fc; s->svf6_res_last = res;
     }
     s->svf6_l.mode = mode;
@@ -1298,6 +1336,32 @@ static void gm_filter_svf6(gematria_state_t *s, float *l, float *r, int frames)
     for (n = 0; n < frames; n++) {
         l[n] = svf6_step(&s->svf6_l, l[n]);
         r[n] = svf6_step(&s->svf6_r, r[n]);
+    }
+}
+
+static void gm_filter_ladder(gematria_state_t *s, float *l, float *r, int frames)
+{
+    int n;
+    float fc, res, cut01;
+
+    /* the sweep, the dynamics and the link, folded into one corner (Hz) */
+    fc  = 20.0f * powf(1000.0f, gm_clampf(s->eff_cutoff, 0.0f, 1.0f));
+    fc *= exp2f((s->p_sweep + s->add_sweep) * 3.0f * s->clk_a);
+    fc *= exp2f(s->p_dyn_sens * 4.0f * s->env_val);
+    if (fc > s->sr * 0.45f) fc = s->sr * 0.45f;
+    if (fc < 8.0f) fc = 8.0f;
+    res = gm_clampf(s->eff_reso, 0.0f, 1.0f);
+
+    /* back to the knob's 0..1 domain, since the ladder maps it itself */
+    cut01 = logf(fc / 20.0f) / logf(1000.0f);
+
+    if (cut01 != s->svf6_fc_last || res != s->svf6_res_last) {
+        gm_ladder_coeff(cut01, res, s->sr, &s->gml_c);
+        s->svf6_fc_last = cut01; s->svf6_res_last = res;
+    }
+    for (n = 0; n < frames; n++) {
+        l[n] = (float)gm_ladder_step(&s->gml_l, (double)l[n], &s->gml_c);
+        r[n] = (float)gm_ladder_step(&s->gml_r, (double)r[n], &s->gml_c);
     }
 }
 
@@ -1361,7 +1425,8 @@ static void gm_filter(gematria_state_t *s, float *l, float *r, int frames)
     /* One filter now: the reference core. The eight-way switch that
      * used to live here mixed filter shapes with grit stages; the
      * shapes are the core's six modes and the grit moved to Circuit. */
-    gm_filter_svf6(s, l, r, frames);
+    if (s->p_filt_type == 6) gm_filter_ladder(s, l, r, frames);
+    else                     gm_filter_svf6(s, l, r, frames);
 }
 
 void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
@@ -1445,16 +1510,16 @@ void gematria_render(gematria_state_t *s, int16_t *buf, int frames)
 
     /* Chain: Filter -> Echo when Order is Pre, Echo -> Filter when Post. */
     if (s->p_order == 0) { gm_filter(s, fl, fr, frames); gm_echo(s, fl, fr, frames); }
-    else                 { gm_echo(s, fl, fr, frames); gm_filter(s, fl, fr, frames); }
+    else                 { gm_echo(s, fl, fr, frames); }   /* filter moves after the reverb */
     /* The platter's bed, ahead of the reverb: a space hears it and places it. */
-    gm_platter_bed(s, fl, fr, frames);
+    /* gm_platter_bed(s, fl, fr, frames);  vinyl bed disabled */
     gm_reverb(s, fl, fr, frames);
+    if (s->p_order != 0) gm_filter(s, fl, fr, frames);   /* Post: filter after reverb */
 
     /* Compression sits at the very end, before Output: this is what lets it
      * hold a level on a master chain. Clean's stage two is always behind it. */
     /* The output sweep, after the reverb and before the strip: a cut on the
      * way out, the way a desk does it. */
-    gm_lh(s, fl, fr, frames);
     gm_limit(s, fl, fr, frames);
 
     /* THE CONSOLE STRIP'S FINAL TRIM. Output was offered as a matrix

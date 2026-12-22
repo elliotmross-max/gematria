@@ -26,8 +26,7 @@
     "rev_mid",
     "rev_cross",
     "rev_treble",
-    "predelay",
-    "twang"
+    "predelay"
   ],
   "The Matrix": [
     "s1_src",
@@ -46,17 +45,6 @@
     "s4_amt",
     "echo_tone",
     "echo_level",
-    "hiss",
     "link"
-  ],
-  "The Amp": [
-    "rattle",
-    "circuit",
-    "dynamics",
-    "makeup",
-    "decoder",
-    "dyn_sens",
-    "speed",
-    "output"
   ]
 }

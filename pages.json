@@ -1,62 +1,50 @@
 {
- "The Loom": [
-  "filt_type",
-  "cutoff",
-  "reso",
-  "order",
-  "shape",
-  "sweep_depth",
-  "stereo",
-  "mix"
- ],
- "The Pulse": [
-  "echo_div",
-  "echo_type",
-  "pattern",
-  "tape",
-  "metre_num",
-  "metre_den",
-  "swing",
-  "echo_fb"
- ],
- "The Chamber": [
-  "reverb",
-  "rev_mode",
-  "rev_bass",
-  "rev_mid",
-  "rev_cross",
-  "rev_treble",
-  "twang",
-  "predelay"
- ],
- "The Matrix": [
-  "s1_src",
-  "s1_dst",
-  "s1_amt",
-  "s2_src",
-  "s2_dst",
-  "s2_amt",
-  "s3_src",
-  "s3_dst"
- ],
- "The Matrix II": [
-  "s3_amt",
-  "s4_src",
-  "s4_dst",
-  "s4_amt",
-  "echo_tone",
-  "echo_level",
-  "hiss",
-  "link"
- ],
- "The Amp": [
-  "rattle",
-  "circuit",
-  "dynamics",
-  "makeup",
-  "decoder",
-  "dyn_sens",
-  "speed",
-  "output"
- ]
+  "The Loom": [
+    "filt_type",
+    "cutoff",
+    "reso",
+    "order",
+    "shape",
+    "sweep_depth",
+    "stereo",
+    "mix"
+  ],
+  "The Pulse": [
+    "echo_div",
+    "echo_type",
+    "pattern",
+    "tape",
+    "echo_fb",
+    "echo_tone",
+    "echo_level",
+    "swing"
+  ],
+  "The Chamber": [
+    "reverb",
+    "rev_mode",
+    "rev_bass",
+    "rev_mid",
+    "rev_cross",
+    "rev_treble",
+    "predelay"
+  ],
+  "The Matrix": [
+    "metre_num",
+    "metre_den",
+    "s1_src",
+    "s1_dst",
+    "s1_amt",
+    "s2_src",
+    "s2_dst",
+    "s2_amt"
+  ],
+  "The Matrix II": [
+    "s3_src",
+    "s3_dst",
+    "s3_amt",
+    "s4_src",
+    "s4_dst",
+    "s4_amt",
+    "link"
+  ]
 }
