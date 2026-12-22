@@ -1,0 +1,47 @@
+{
+  "title": "Gematria",
+  "children": [
+    {
+      "title": "Overview",
+      "lines": [
+        "Clocked echo,",
+        "reverb and dual",
+        "filter, locked to",
+        "host tempo.",
+        "",
+        "Mix sets dry/wet.",
+        "Output stays full."
+      ]
+    },
+    {
+      "title": "Echo",
+      "lines": [
+        "Division: 1/16-1/2.",
+        "Type: 13 voices.",
+        "Pattern: Fwd, Rev,",
+        "Pend, Step, Stutr.",
+        "Metre: cycle length",
+        "in eighths."
+      ]
+    },
+    {
+      "title": "Reverb",
+      "lines": [
+        "Room, Plate, Hall,",
+        "Spring. Spring adds",
+        "a tank rattle on",
+        "clock steps."
+      ]
+    },
+    {
+      "title": "Mod Matrix",
+      "lines": [
+        "Four slots: source,",
+        "destination, depth.",
+        "Sources: LFO A/B,",
+        "S&H, Envelope.",
+        "Depth is bipolar."
+      ]
+    }
+  ]
+}

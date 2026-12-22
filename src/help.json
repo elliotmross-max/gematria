@@ -4,33 +4,45 @@
     {
       "title": "Overview",
       "lines": [
-        "Clocked echo,",
-        "reverb and dual",
-        "filter, locked to",
-        "host tempo.",
+        "Clocked echo and",
+        "reverb with a",
+        "seven-type filter,",
+        "locked to tempo.",
         "",
-        "Mix sets dry/wet.",
-        "Output stays full."
+        "Order: Pre puts the",
+        "filter first, Post",
+        "puts it last."
       ]
     },
     {
-      "title": "Echo",
+      "title": "Spool",
       "lines": [
+        "The echo engine.",
         "Division: 1/16-1/2.",
-        "Type: 13 voices.",
+        "Type: 13 machines.",
         "Pattern: Fwd, Rev,",
         "Pend, Step, Stutr.",
-        "Metre: cycle length",
-        "in eighths."
+        "Interval transposes",
+        "the repeats, gliding",
+        "like a capstan."
       ]
     },
     {
       "title": "Reverb",
       "lines": [
-        "Room, Plate, Hall,",
-        "Spring. Spring adds",
-        "a tank rattle on",
-        "clock steps."
+        "Room, Plate or Hall.",
+        "Bass, Mid and Treble",
+        "shape the decay.",
+        "Rev Cross widens it."
+      ]
+    },
+    {
+      "title": "Filter",
+      "lines": [
+        "LP, HP, BP, Notch,",
+        "Peak, Allpass, and",
+        "Ladder: a Moog 4012,",
+        "thicker as reso rises."
       ]
     },
     {
