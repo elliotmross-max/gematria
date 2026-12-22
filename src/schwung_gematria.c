@@ -131,7 +131,7 @@ static const gmt_enum_t gmt_enums[] = {
     { "stereo",    { "Mono","Stereo","Stereo Wide" } },
     { "speed",     { "-12","-7","1x","+7","+12" } },
     { "s1_src",    { "None","LFO A","LFO B","Sample & Hold","Envelope Follower" } },
-    { "rev_mode",  { "Room","Plate","Hall","Spring" } },
+    { "rev_mode",  { "Room","Plate","Hall" } },
     { "s1_dst",    { "None","Cutoff","Reso","EchoFb","EchoTone","EchoLevel","Reverb","RevMid","Mix","Swing","Output","Sweep","Echo Time","Clock","Speed" } },
     { "s2_src",    { "None","LFO A","LFO B","Sample & Hold","Envelope Follower" } },
     { "s3_src",     { "None","LFO A","LFO B","Sample & Hold","Envelope Follower" } },
