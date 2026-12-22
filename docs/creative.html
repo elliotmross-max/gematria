@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gematria · Moongriffin</title>
+<meta name="description" content="A clocked dub delay for Ableton Move: Spool, an echo engine that drags like a capstan, three spaces of reverb, and a seven-type filter — locked to host tempo.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="masthead"><div class="wrap">
+  <p class="eyebrow">Moongriffin · dub delay</p>
+  <h1>Gematria</h1>
+  <p class="model"><b>GMT · v0.7.0</b><span>Moongriffin</span></p>
+</div></header>
+
+<figure class="plate"><img src="img/collage.png" alt="Cosmic Egypt and Jamaica — the plate for Gematria"></figure>
+
+<main class="wrap">
+  <p class="lede">A clocked dub delay. Time is not a number here, it is a <b>number with a meaning</b>: every repeat lands on the grid, and the grid is counted in sevens and eights.</p>
+
+  <div class="cols"><p>The echo engine is called <b>Spool</b>, and it behaves like a machine rather than an algorithm. Change the Interval and the pitch drags over about a sixth of a second the way a capstan takes up tape — fast enough to hear as a spool, slow enough to hear as a machine. Set Feedback high and the repeats darken and compress on every pass instead of climbing until they clip, so the build-up settles into a roar rather than running away.</p><p>The filter can sit at either end of the chain. <b>Pre</b> puts it first and shapes what feeds the echo; <b>Post</b> puts it last, where it colours the whole wet result and behaves as a master filter. Seven types share the knob, and the seventh is a different circuit: a <b>Moog 4012 ladder</b>, four poles with a saturated feedback path, loosening up to a third of its passband as resonance rises.</p></div>
+
+  <nav class="toc" aria-label="Contents"><ol>
+    <li><a href="index.html#s1">Filter</a></li>
+    <li><a href="index.html#s2">The Pulse — Spool</a></li>
+    <li><a href="index.html#s3">Echo Types</a></li>
+    <li><a href="index.html#s4">The Chamber</a></li>
+    <li><a href="index.html#s5">The Matrix</a></li>
+    <li><a href="index.html#s7">What is not on the panel</a></li>
+    <li><a href="README.md">The manual, in full</a></li>
+  </ol></nav>
+
+  <h2 id="chain">The chain</h2>
+  <div class="chain" aria-label="Signal path">
+    <span class="node">in</span><span class="arrow">→</span>
+    <span class="node pre">Filter <i>· Pre</i></span><span class="arrow">→</span>
+    <span class="node spool">Spool</span><span class="arrow">→</span>
+    <span class="node">Reverb</span><span class="arrow">→</span>
+    <span class="node post">Filter <i>· Post</i></span><span class="arrow">→</span>
+    <span class="node">out</span>
+  </div>
+  <div class="cols"><p>One filter, and Order decides which end of the chain it occupies. There is no second filter hiding downstream: in Post the front filter is the last thing the signal meets before the limiter.</p></div>
+
+  <h2 id="five">Five pages</h2>
+  <div class="cards">
+    <article class="card"><h3>Filter</h3><p>Seven types, one corner. Type, Cutoff, Resonance, Order, Shape, Sweep Depth, Width, Mix.</p></article>
+    <article class="card"><h3>The Pulse</h3><p>Spool. Division against the host tempo, thirteen echo machines, Interval, Feedback, Tone, Level, Swing.</p></article>
+    <article class="card"><h3>The Chamber</h3><p>Room, Plate or Hall — no spring. Decay shaped per band, Rev Cross widens the tail, Pre-Delay holds it back.</p></article>
+    <article class="card"><h3>The Matrix</h3><p>Metre as numerator over denominator, and two modulation slots: source, destination, bipolar depth.</p></article>
+    <article class="card"><h3>The Matrix II</h3><p>Two more slots, and Width Link for the stereo width of the whole wet path.</p></article>
+  </div>
+
+  <h2 id="names">Why the names</h2>
+  <div class="cols"><p>The thirteen echo types are machines, not settings. <b>Drum Multi-Tap</b> is the Binson Echorec, four playback heads around a wire-wrapped steel drum at roughly 75, 150, 225 and 300 ms. <b>Chorus Analog</b> is the RE-301, where tape wander against the dry signal is heard as chorus. <b>Flag Sweep</b> is the RE-201's floating tape, pitch dragging under the rate knob. <b>Tube Reel</b> is the Echoplex's valve front end, distorting before the tape does. <b>Harmonic Reso</b> is self-oscillation: the state a tape machine reaches where feedback would run away on a digital delay, and instead levels into a roar.</p><p>The module takes its own name from the practice of reading numbers as letters and letters as numbers — the same idea the metre controls work on, where a bar is not four but whatever numerator over denominator you set it to.</p></div>
+
+  <figure class="plate second"><img src="img/icon-panel.png" alt="Occult icon panel"></figure>
+
+  <h2 id="move">On the Move</h2>
+  <div class="cols"><p>38 parameters, five pages, eight knobs to a page. Press help in the module for a short version of the same thing; the full manual lives in <a href="index.html">the manual page</a> and in <a href="README.md">the README</a>.</p></div>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <p>Gematria · Moongriffin · MIT. Built for Ableton Move and Schwung.</p>
+</div></footer>
+</body>
+</html>
