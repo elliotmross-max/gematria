@@ -221,7 +221,7 @@ struct gematria_state_t {
     unsigned sh_seed;
     float add_echo_fb, add_echo_tone, add_echo_level, add_swing;
     float add_echo_time, add_clock, add_speed;
-    float speed_slew;       /* the platter: walks toward tps, never jumps */
+    float speed_slew;       /* the capstan: walks toward tps, never jumps */
     int   transport_run;    /* 1 while the clock advances */
     float add_reverb, add_rv_decay, add_cutoff, add_reso, add_mix;
     float add_sweep;
@@ -693,21 +693,18 @@ static void gm_echo(gematria_state_t *s, float *l, float *r, int frames)
     float t = beat * div_beat[di] * tscale / speed;    /* seconds */
     /* One speed sets both: a faster capstan shortens the gap between
      * repeats and raises the pitch of what is already on the tape. */
-    /* speed_ratio[9] retired: the platter and the interval are two knobs now. */
     /* Nine positions, matching the manifest's options list exactly:
      *   0 Stop  1 33 (0.756)  2 -12 (0.5)   3 -7 (0.667)  4 1x (1.0)
      *   5 +7    6 +12         7 45 (1.35)   8 78 (2.34)
      * 45/33.333 = 1.35 and 78/33.333 = 2.34, so both turntable speeds sit
      * above unity and neither collides with the +7 / +12 intervals. */
     /* THE TWO AXES. gm_pit_ratio carries the interval (-12, -7, +7, +12),
-     * gm_platter_ratio carries the turntable rpm (33, 45, 78). Their product
-     * is what the old nine-position array did, except the two are now separate
-     * controls: a fifth up on a faster platter is finally askable. */
+     * is what the old nine-position array did. */
     float iv = (s->p_tape == 2) ? 1.0f : gm_pit_ratio(s->p_tape < 2 ? s->p_tape : s->p_tape - 1);
     /* Speed is a destination: the tape ratio itself glides, the way a
      * capstan does, instead of stepping between five positions. */
     float tps = iv * exp2f(s->add_speed);
-    /* The platter: walk toward tps, never jump. Gate on the clock so the
+    /* The capstan: walk toward tps, never jump. Gate on the clock so the
      * drag only exists while the machine is running. */
     {
     }
@@ -1056,7 +1053,7 @@ static void gm_mod_run(gematria_state_t *s, float in_level, int frames)
     float af = 1.0f - expf(-a_hz * (float)frames * s->sr_inv);
     float bf = 1.0f - expf(-b_hz * (float)frames * s->sr_inv);
 
-    /* The platter only drags while the machine is running. Silence from the
+    /* The capstan only drags while the machine is running. Silence from the
      * host means the clock stops, which is what makes the start/stop audible
      * only under a sequencer and not when the module sits idle. */
     {
