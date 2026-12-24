@@ -34,7 +34,7 @@ Seven types sharing one exponential cutoff range, about 20 Hz to 20 kHz:
 
 **LP · HP · BP · Notch · Peak · Allpass · Ladder**
 
-The first six are a TPT state-variable core. **Ladder** is a Moog 4012 — four
+The first six are a TPT state-variable core. **Ladder** is an ARP 4012 — four
 poles with a saturated feedback path, the circuit at the centre of the ARP
 patent suit. It is the one that thickens: it loses up to about 30% of its
 passband as resonance rises, which is most of why it bites rather than

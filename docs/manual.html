@@ -38,7 +38,7 @@
     <tr><td class="k">Width</td><td class="r">Mono · Stereo · Stereo Wide</td></tr>
     <tr><td class="k">Mix</td><td class="r">0–1</td></tr>
   </tbody></table>
-  <div class="cols"><p><b>Ladder</b> is the Moog 4012 core: four poles with a saturated feedback path, the filter that made the ARP the subject of a patent suit. Two of its traits are worth knowing before you judge it. It loses passband gain as resonance rises — up to about 30% — and that lossiness is most of why it sounds aggressive rather than pretty. And it rolls off well below its nominal cutoff: wide open with no resonance, the corner sits near 2.3 kHz rather than at the top of the band.</p><p><b>Shape</b> is the LFO waveform and applies to all seven types, since the sweep is shared. <b>Sweep Depth</b> sets how far the corner travels; the modulation matrix reaches the same corner by a second path, so the two add.</p></div>
+  <div class="cols"><p><b>Ladder</b> is the ARP 4012: a Moog-style ladder that ARP built and was sued over — four poles with a saturated feedback path. Two of its traits are worth knowing before you judge it. It loses passband gain as resonance rises — up to about 30% — and that lossiness is most of why it sounds aggressive rather than pretty. And it rolls off well below its nominal cutoff: wide open with no resonance, the corner sits near 2.3 kHz rather than at the top of the band.</p><p><b>Shape</b> is the LFO waveform and applies to all seven types, since the sweep is shared. <b>Sweep Depth</b> sets how far the corner travels; the modulation matrix reaches the same corner by a second path, so the two add.</p></div>
 
   <h2 id="s2">The Pulse — Spool</h2>
   <div class="cols"><p>The echo engine is called Spool. Its delay time is musical rather than absolute: Division picks a note value against the host tempo, and the repeats land on the grid. Metre, on The Matrix page, decides how long the pattern cycle runs before it repeats.</p><p>Pattern is how the taps are read. Fwd plays them in order; Rev plays them reversed; Pend walks forward then back; Step jumps between them; Stutr holds one tap and repeats it, which is the stutter a dub mix reaches for.</p></div>
@@ -84,7 +84,7 @@
     <tr><td class="k">Treble Damp</td><td class="r">0–1</td></tr>
     <tr><td class="k">Pre-Delay</td><td class="r">0–1</td></tr>
   </tbody></table>
-  <div class="cols"><p><b>Rev Cross</b> feeds one side of the tank into the other, so the tail spreads across the stereo field rather than sitting in the middle. <b>Pre-Delay</b> holds the reverb back from the dry signal, which keeps the source articulate at high reverb settings.</p></div>
+  <div class="cols"><p><b>Rev Cross</b> sets the crossover — the frequency where the bass part of the tail hands over to the mid part, about 20 Hz to 1.7 kHz, near 362 Hz at the centre of the knob. <b>Pre-Delay</b> holds the reverb back from the dry signal, which keeps the source articulate at high reverb settings.</p></div>
 
   <h2 id="s5">The Matrix</h2>
   <div class="cols"><p>Two modulation slots and the metre. Every slot is a source, a destination and a depth, and any source reaches any destination. The destination is compared as an integer before any floating-point work, so a slot pointing at nothing costs a single comparison.</p></div>
