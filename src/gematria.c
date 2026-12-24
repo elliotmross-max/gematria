@@ -159,7 +159,6 @@ struct gematria_state_t {
     /* Reverb: six damped combs into three allpass diffusers. */
     gm_rev_t *rev;                       /* CXM-style reverb (gematria_reverb.c) */
     float p_rev_bass, p_rev_cross, p_rev_treble;
-    float p_rev_twang;   /* SPRING only: depth into the dispersion */
     float rv_wet_prev;
     float rv_burst;      /* samples left in a shaken-tank burst */
     float rv_burst_amt;  /* how hard the tank was hit */
@@ -338,7 +337,6 @@ gematria_state_t *gematria_create(double sample_rate)
         return NULL;
     }
     s->p_rev_bass = 0.5f; s->p_rev_cross = 0.5f; s->p_rev_treble = 0.5f;
-    s->p_rev_twang = 0.5f;
 
     }
 
@@ -440,7 +438,6 @@ void gematria_set_float(gematria_state_t *s, const char *key, float v)
     else if (!strcmp(key, "rev_bass"))   s->p_rev_bass   = v;
     else if (!strcmp(key, "rattle"))     s->p_rattle     = v;
     else if (!strcmp(key, "rev_treble")) s->p_rev_treble = v;
-    else if (!strcmp(key, "twang"))      s->p_rev_twang  = v;   /* SPRING */
     else if (!strcmp(key, "predelay"))     s->p_predelay     = v;
     else if (!strcmp(key, "rev_mode"))     s->p_rev_mode     = (int)gm_clampf((float)v, 0.0f, 3.0f);
     else if (!strcmp(key, "hiss"))         s->p_hiss         = v;
@@ -903,7 +900,6 @@ static void gm_reverb(gematria_state_t *s, float *l, float *r, int frames)
     p.low_decay = s->p_rev_bass;         /* BASS  */
     p.cross     = s->p_rev_cross;        /* CROSS */
     p.treble    = s->p_rev_treble;       /* TREBLE */
-    p.twang     = s->p_rev_twang;        /* SPRING: dispersion depth */
     /* The reverb module has its own type selector: Room, Hall, Plate.
      * Spring has no line of its own, so it maps onto Room with hard
      * diffusion and a short decay -- six combs cannot chirp like a spring. */
@@ -915,7 +911,7 @@ static void gm_reverb(gematria_state_t *s, float *l, float *r, int frames)
         case 3:  /* Shaken tank: not a tail. The spring is struck and rings for
                   * a few tens of ms -- the thunder-clap character. A burst is
                   * injected below, then the tank is left short and bright. */
-                 p.type = GM_REV_SPRING; p.mod = GM_REV_MOD_HIGH; p.diffusion = 0.95f;
+                 p.type = GM_REV_PLATE; p.mod = GM_REV_MOD_HIGH; p.diffusion = 0.95f;
                  p.decay = 0.18f;
                  p.low_decay = gm_clampf(s->p_rev_bass - 0.45f, 0.0f, 1.0f);
                  p.predelay = 0.0f; break;

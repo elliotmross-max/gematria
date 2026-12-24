@@ -20,6 +20,7 @@ docker run --rm -v "$PWD":/w -w /w "$IMAGE" bash -lc '
   [ -f src/help.json ] && cp src/help.json build/pack/
 cp module.json build/pack/
 '
+cp web_ui.html remote-ui.css remote-ui.js remote-ui-schema.json build/pack/
 rm -rf dist/gematria dist/gematria-module.tar.gz
 mkdir -p dist/gematria
 cp build/pack/* dist/gematria/
