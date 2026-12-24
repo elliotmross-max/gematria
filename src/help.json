@@ -33,7 +33,8 @@
         "Room, Plate or Hall.",
         "Bass, Mid and Treble",
         "shape the decay.",
-        "Rev Cross widens it."
+        "Rev Cross sets the",
+        "bass/mid crossover."
       ]
     },
     {
@@ -41,7 +42,7 @@
       "lines": [
         "LP, HP, BP, Notch,",
         "Peak, Allpass, and",
-        "Ladder: a Moog 4012,",
+        "Ladder: an ARP 4012,",
         "thicker as reso rises."
       ]
     },
