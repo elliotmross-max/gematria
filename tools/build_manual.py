@@ -150,7 +150,7 @@ def build():
     h1(d, 'Gematria')
     p(d, 'Clocked echo, three-space reverb and dual filter for Ableton Move. A Schwung audio FX.')
     fig(d, 'chain.png', 'Figure 1. Three stages in series; the matrix reaches all of them.')
-    p(d, 'Gematria is a delay-first effect. The echo is the instrument, the reverb gives it a room, and the filter shapes what reaches both. There are four pages of eight knobs, plus a matrix of four slots that can drive any of them from an LFO, a stepped sample and hold, or the level of what you are playing.')
+    p(d, 'Gematria is a delay-first effect. The echo is the instrument, the reverb gives it a room, and the filter shapes what reaches both. There are four pages of up to eight knobs, plus a matrix of four slots that can drive any of them from an LFO, a stepped sample and hold, or the level of what you are playing.')
     p(d, 'Mix sets dry against wet. There is no output trim: the effect is unity at every mix position.', italic=True)
 
     h2(d, 'The Pulse')
@@ -164,7 +164,7 @@ def build():
     if len(_d) > 0:
         fig(d, '_cells/alien_0_0.png', '')
     h1(d, 'The Panel')
-    fig(d, 'pages.png', 'Figure 2. Each page holds eight controls, as drawn.')
+    fig(d, 'pages.png', 'Figure 2. Each page holds up to eight controls, as drawn.')
     p(d, 'Filter holds Filter Type, Cutoff, Resonance, the width control, Mix, then slot 1 of the matrix. Chop holds echo Division and Type, Pattern, the metre pair, Speed, then slot 2. Space holds echo Tone, Level and Feedback, Reverb amount and Mode, then Bass Decay and Mid Decay. Matrix holds slot 2 depth, slots 3 and 4 complete, and Treble Damp.')
     p(d, 'Every control needs a page and a reachable setter. Both failures look identical on the panel: a knob that renders and snaps back to zero.', italic=True)
 
