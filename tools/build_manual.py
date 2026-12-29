@@ -165,7 +165,7 @@ def build():
         fig(d, '_cells/alien_0_0.png', '')
     h1(d, 'The Panel')
     fig(d, 'pages.png', 'Figure 2. Each page holds eight controls, as drawn.')
-    p(d, 'Filter holds Filter Type, Cutoff, Resonance, the width control, Mix, then slot 1 of the matrix. Chop holds echo Division and Type, Pattern, the metre pair, Speed, then slot 2. Space holds echo Tone, Level and Feedback, Reverb amount and Mode, then Bass Decay, Mid Decay and Thunder. Matrix holds slot 2 depth, slots 3 and 4 complete, and Treble Damp.')
+    p(d, 'Filter holds Filter Type, Cutoff, Resonance, the width control, Mix, then slot 1 of the matrix. Chop holds echo Division and Type, Pattern, the metre pair, Speed, then slot 2. Space holds echo Tone, Level and Feedback, Reverb amount and Mode, then Bass Decay and Mid Decay. Matrix holds slot 2 depth, slots 3 and 4 complete, and Treble Damp.')
     p(d, 'Every control needs a page and a reachable setter. Both failures look identical on the panel: a knob that renders and snaps back to zero.', italic=True)
 
     d.add_page_break()
@@ -179,7 +179,6 @@ def build():
                  ('Hall', 'Long delays, dark damping, the biggest space.')]:
         bullet(d, n, t)
     p(d, 'Bass Decay and Mid Decay are independent. Treble Damp is absorption, down for dark and up for bright.')
-    p(d, 'Thunder strikes the tank: a metal clang, a rising tick and a chirp, each with its own pitch drift and a high-pass, so it rattles rather than rings. It is silent at zero.', italic=True)
 
     _d = grid_cells('alien.png', 4, 3)
     if len(_d) > 2:
@@ -193,7 +192,7 @@ def build():
     h1(d, 'First Light')
     numbered(d, ['Play with the defaults: Mix 0.5, echo Division 1/8, Reverb 30 per cent.',
                  'Pattern to Pend, Num to 5. The echo starts walking against the grid.',
-                 'Reverb Mode to Plate, Thunder up. Every clock step shakes the tank.',
+                 'Reverb Mode to Plate.',
                  'Matrix page: Mod Source 1 to Sample & Hold, Mod Target 1 to Cutoff, then raise Mod Depth. The filter steps in rhythm.',
                  'Mod Source 1 to Envelope Follower, Mod Target 1 to Echo Feedback, Mod Depth about 0.3. The echo tightens as you dig in.'])
     h1(d, 'Rigging')

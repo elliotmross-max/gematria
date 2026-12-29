@@ -1,13 +1,13 @@
 # Gematria
 
-A clocked dub delay, a four-space reverb and a dual filter for Ableton Move, as a
+A clocked dub delay, a three-space reverb and a dual filter for Ableton Move, as a
 [Schwung](https://github.com/charlesvestal/schwung) audio FX. One unit in the
 Moongriffin catalog, alongside MOONDS800, DubStarMooniCon and MooniVibe.
 
 **Status: the module builds, loads and passes audio. The reverb is being
 revised; see Known open items.**
 
-**The manual: [PDF](docs/Gematria-manual.pdf).**
+**The manual: [PDF](docs/gematria-manual.pdf).**
 
 ---
 
@@ -19,7 +19,7 @@ dry signal. It is a delay-first effect: the echo is the instrument, the reverb
 gives it a space, and the filter shapes what reaches both. The limiter is the
 last element, and its trim is part of the limiting rather than a stage after it.
 
-There are six pages of eight knobs, and a matrix that can drive any of them from
+There are six pages of up to eight knobs, and a matrix that can drive any of them from
 an LFO, a stepped sample and hold, or the level of what you are playing.
 
 **Mix sets dry against wet.**
@@ -31,20 +31,19 @@ Figure 1. One path; the modulation matrix reaches every stage.
 ## The Panel
 
 A page holds eight knobs. That is the host grid, not a limit of the instrument.
-48 parameters sit across six pages.
 
 ![The pages](docs/img/pages.png)
 
-Figure 2. Each page holds eight controls, as drawn.
+Figure 2. Each page holds up to eight controls, as drawn.
 
 | Page | Knobs |
 |---|---|
 | **The Loom** | Filter Type · Cutoff · Resonance · Order · Shape · Sweep Depth · Mix · Dynamics Src |
 | **The Pulse** | Echo Division · Echo Type · Pattern · Interval · Num · Den · Swing · Echo Feedback |
-| **The Chamber** | Reverb · Reverb Mode · Bass Decay · Mid Decay · Rev Cross · Treble Damp · Twang · Pre-Delay |
+| **The Chamber** | Reverb · Reverb Mode · Bass Decay · Mid Decay · Rev Cross · Treble Damp · Pre-Delay |
 | **The Matrix** | Mod Source 1 · Mod Target 1 · Mod Depth 1 · Mod Source 2 · Mod Target 2 · Mod Depth 2 · Mod Source 3 · Mod Target 3 |
 | **The Matrix II** | Mod Depth 3 · Mod Source 4 · Mod Target 4 · Mod Depth 4 · Echo Tone · Echo Level · Crackle · Width |
-| **The Amp** | Thunder · Circuit · Dynamics · Makeup · Age · Speed · LH · Output |
+| **The Amp** | Circuit · Dynamics · Makeup · Age · Speed · LH · Output |
 
 ## The Loom
 
@@ -86,21 +85,13 @@ independently.
 
 | Mode | What it is |
 |---|---|
-| **Room** | Short, tight, non-commensurate delays. The smallest of the four. |
+| **Room** | Short, tight, non-commensurate delays. The smallest of the three. |
 | **Plate** | Dense and bright, with the longest diffusion. |
 | **Hall** | Long delays, dark damping, the biggest space. |
-| **Spring** | Intended as a coil rather than a room: a dispersive chain where Twang sets how deep the signal is driven into the dispersion. Not yet voiced correctly — see Known open items. |
-
-**Twang** applies to Spring only. A real spring's character comes from
-dispersion — frequencies travel through the coil at different speeds, so an
-impulse arrives as a chirp rather than a bloom.
 
 **Bass Decay** and **Mid Decay** are independent. **Rev Cross** moves the
 crossover between them, and **Treble Damp** is absorption — down for dark, up
 for bright.
-
-**Thunder** strikes the tank. It is a reverb parameter, so **it is silent when
-Reverb is at zero**.
 
 ## The Matrix
 
@@ -131,7 +122,7 @@ full left closes to lowpass, full right to highpass.
 
 1. Play with the defaults: Mix 0.5, Echo Division 1/8, Reverb 30 per cent.
 2. **Pattern** to Pend, **Num** to 5. The echo starts walking against the grid.
-3. **Reverb Mode** to Plate, **Thunder** up.
+3. **Reverb Mode** to Plate.
 4. Matrix page: **Mod Source 1** to Sample & Hold, **Mod Target 1** to Cutoff. The filter steps in rhythm.
 5. **Speed** to Stop and the platter drags the tape to a halt. Back to 33 and it spins up again.
 
@@ -158,7 +149,7 @@ python3 tests/section12_state.py build/native/gematria.so
 ```
 src/gematria.c                the engine: ring, echo line, filter, matrix, limiter
 src/gematria.h                engine interface, no host types
-src/gematria_reverb.c/.h      the FDN reverb: eight lines, two-band decay, spring
+src/gematria_reverb.c/.h      the FDN reverb: eight lines, two-band decay
 src/gematria_names.h          GENERATED - option tables and int-key list
 src/gematria_ui.h             GENERATED - chain_params and ui_hierarchy
 src/schwung_gematria.c        the plugin wrapper
@@ -166,7 +157,7 @@ src/help.json                 on-device help pages
 module.json                   the manifest
 pages.json                    which key sits on which page
 tools/gen.py                  generates the two headers and checks the layout
-docs/Gematria-manual.pdf      the manual
+docs/gematria-manual.pdf      the manual
 tests/                        native build, harness and state gates
 scripts/install.sh            staged, atomic install
 vendor/schwung/               the host headers, vendored verbatim
@@ -202,14 +193,9 @@ generated headers. Never hand-edit them.
 
 ## Known open items
 
-- **Spring does not yet sound like a spring.** The dispersion chain sits in front
-  of the tank rather than in a feedback loop, its delays top out under 3 ms where
-  a real tank round-trips in 33 to 41 ms, and its allpass coefficients climb to
-  0.87, so it reads as a ringing comb. Twang is a dry/wet crossfade, so it can
-  only trade level away rather than deepen the chirp.
 - **Reverb level.** The tank's input and output gains (`gin`, `OUT_GAIN`) were
   set low enough that Reverb at full was barely audible. A rebalance has been
-  built but not yet confirmed on hardware, and the four spaces have not been
+  built but not yet confirmed on hardware, and the three spaces have not been
   level-matched.
 - **Nine keys are declared in the manifest with no setter in the engine** —
   `swing`, `rev_cross`, `s1_amt` through `s4_amt`, `dynamics`, `makeup` and

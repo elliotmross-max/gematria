@@ -24,7 +24,7 @@ The manual is written as a catalogue rather than a reference, in six parts:
 |---|---|
 | **The Pulse** | the echo: division, pattern, the metre pair, speed, the thirteen types |
 | **The Panel** | the four pages of eight, and which control sits where |
-| **The Chamber** | the reverb: Room, Plate and Hall, the two-band decay, Thunder |
+| **The Chamber** | the reverb: Room, Plate and Hall, the two-band decay |
 | **The Loom** | the modulation matrix: four sources, fifteen destinations |
 | **First Light** | five steps from the defaults |
 | **Rigging** | building, installing, and the parameter-lock precondition |

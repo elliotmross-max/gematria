@@ -27,10 +27,11 @@
     {
       "title": "Reverb",
       "lines": [
-        "Room, Plate, Hall,",
-        "Spring. Spring adds",
-        "a tank rattle on",
-        "clock steps."
+        "Room, Plate or Hall.",
+        "Bass, Mid and Treble",
+        "shape the decay.",
+        "Rev Cross sets the",
+        "bass/mid crossover."
       ]
     },
     {

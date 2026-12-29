@@ -3,7 +3,7 @@
   "name": "Gematria",
   "abbrev": "GMT",
   "version": "0.6.0",
-  "description": "Clocked echo, four-space reverb and dual filter with a four-slot mod matrix, locked to host tempo. The platter and the musical interval are separate controls, and Spring is a dispersive coil with a Twang depth.",
+  "description": "Clocked echo, three-space reverb and dual filter with a four-slot mod matrix, locked to host tempo. The platter and the musical interval are separate controls.",
   "author": "Moongriffin",
   "license": "MIT",
   "dsp": "gematria.so",
