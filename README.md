@@ -5,7 +5,7 @@ A clocked echo, a three-space reverb and a dual filter for Ableton Move, as a
 
 **Status: gates 1, 2 and 3 all pass. Parameter locks are untested on hardware.**
 
-**The manual: [PDF](docs/Gematria-manual.pdf) — four pages, with the three illustrations below.**
+**The manual: [PDF](docs/gematria-manual.pdf) — four pages, with the three illustrations below.**
 
 ---
 
@@ -14,7 +14,7 @@ A clocked echo, a three-space reverb and a dual filter for Ableton Move, as a
 Gematria takes the dry signal and sends it through three stages in series, then
 blends the result against the dry signal at the end. It is a delay-first effect:
 the echo is the instrument, the reverb gives it a room, and the filter shapes
-what reaches both. There are four pages of eight knobs, plus a matrix that can
+what reaches both. There are four pages of up to eight knobs, plus a matrix that can
 drive any of them from an LFO, a stepped sample and hold, or the level of what
 you are playing.
 
@@ -30,13 +30,13 @@ A page holds eight knobs. That is the host grid, not a limit of the instrument.
 
 ![The four pages](docs/img/pages.png)
 
-Figure 2. Each page holds eight controls, as drawn.
+Figure 2. Each page holds up to eight controls, as drawn.
 
 | Page | Knobs |
 |---|---|
 | **Filter** | Filter Type · Cutoff · Resonance · Width · Mix · Mod Source 1 · Mod Target 1 · Mod Depth 1 |
 | **Chop** | Echo Division · Echo Type · Pattern · Num · Den · Speed · Mod Source 2 · Mod Target 2 |
-| **Space** | Echo Tone · Echo Level · Echo Feedback · Reverb · Reverb Mode · Bass Decay · Mid Decay · Thunder |
+| **Space** | Echo Tone · Echo Level · Echo Feedback · Reverb · Reverb Mode · Bass Decay · Mid Decay |
 | **Matrix** | Mod Depth 2 · Mod Source 3 · Mod Target 3 · Mod Depth 3 · Mod Source 4 · Mod Target 4 · Treble Damp · Mod Depth 4 |
 
 ## The Pulse
@@ -78,9 +78,7 @@ rate as its middle.
 | **Hall** | Long delays, dark damping, the biggest space. |
 
 **Bass Decay** and **Mid Decay** are independent. **Treble Damp** is absorption,
-down for dark and up for bright. **Thunder** strikes the tank: a metal clang, a
-rising tick and a chirp, each with its own pitch drift and a high-pass, so it
-rattles rather than rings. It is silent at zero.
+down for dark and up for bright.
 
 ## The Loom
 
@@ -103,7 +101,7 @@ the background, with no extra knob.
 
 1. Play with the defaults: Mix 0.5, Echo Division 1/8, Reverb 30 per cent.
 2. **Pattern** to Pend, **Num** to 5. The echo starts walking against the grid.
-3. **Reverb Mode** to Plate, **Thunder** up. Every clock step shakes the tank.
+3. **Reverb Mode** to Plate.
 4. Matrix page: **Mod Source 1** to Sample & Hold, **Mod Target 1** to Cutoff, then raise **Mod Depth 1**. The filter steps in rhythm.
 5. **Mod Source 1** to Envelope Follower, **Mod Target 1** to Echo Feedback, **Mod Depth 1** about 0.3. The echo tightens as you dig in.
 
@@ -150,7 +148,7 @@ module.json                   the manifest
 pages.json                    which key sits on which page, and in what order
 tools/gen.py                  generates the two headers and checks the layout
 tools/build_manual.py         rebuilds the manual PDF and its three figures
-docs/Gematria-manual.pdf      the manual (four pages)
+docs/gematria-manual.pdf      the manual (four pages)
 tests/run.sh                  native build and harness
 tests/section12_state.py      the three gates
 scripts/build.sh              cross-compile for the Move in Docker
